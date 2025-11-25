@@ -74,28 +74,41 @@ class TradingAgentsGraph:
         provider = self.config["llm_provider"].lower()
         backend_url = self.config.get("backend_url")
 
+        def ensure_v1_suffix(url: Optional[str], fallback: str) -> str:
+            """Ensure OpenAI-compatible endpoints include /v1."""
+            base = url or fallback
+            base = base.rstrip("/")
+            if not base.endswith("/v1"):
+                base = f"{base}/v1"
+            return base
+
         # Initialize LLMs
         if provider in ("openai", "ollama", "openrouter"):
             api_key = os.getenv("OPENAI_API_KEY")
             if provider == "openrouter":
                 api_key = os.getenv("OPENROUTER_API_KEY") or api_key
+            default_url = {
+                "openai": "https://api.openai.com/v1",
+                "ollama": "http://localhost:11434/v1",
+                "openrouter": "https://openrouter.ai/api/v1",
+            }[provider]
+            base_url = ensure_v1_suffix(backend_url, default_url)
             self.deep_thinking_llm = ChatOpenAI(
                 model=self.config["deep_think_llm"],
-                base_url=backend_url,
+                base_url=base_url,
                 api_key=api_key,
             )
             self.quick_thinking_llm = ChatOpenAI(
                 model=self.config["quick_think_llm"],
-                base_url=backend_url,
+                base_url=base_url,
                 api_key=api_key,
             )
         elif provider == "deepseek":
             # DeepSeek follows the OpenAI-compatible API surface
             api_key = os.getenv("DEEPSEEK_API_KEY") or os.getenv("OPENAI_API_KEY")
-            deepseek_url = (
-                backend_url
-                if backend_url and "deepseek" in backend_url
-                else "https://api.deepseek.com"
+            deepseek_url = ensure_v1_suffix(
+                backend_url if backend_url and "deepseek" in backend_url else None,
+                "https://api.deepseek.com/v1",
             )
             self.deep_thinking_llm = ChatOpenAI(
                 model=self.config["deep_think_llm"],

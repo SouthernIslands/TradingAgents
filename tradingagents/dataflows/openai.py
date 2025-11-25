@@ -2,6 +2,23 @@ import os
 from openai import OpenAI
 from .config import get_config
 
+# Default endpoints for OpenAI-compatible providers
+_PROVIDER_DEFAULT_URL = {
+    "openai": "https://api.openai.com/v1",
+    "openrouter": "https://openrouter.ai/api/v1",
+    "ollama": "http://localhost:11434/v1",
+    "deepseek": "https://api.deepseek.com/v1",
+}
+
+
+def _ensure_v1_suffix(url: str, fallback: str) -> str:
+    """Guarantee an OpenAI-compatible base_url ends with /v1."""
+    base = url or fallback
+    base = base.rstrip("/")
+    if not base.endswith("/v1"):
+        base = f"{base}/v1"
+    return base
+
 
 def _resolve_api_key(config):
     provider = config.get("llm_provider", "openai").lower()
@@ -12,115 +29,104 @@ def _resolve_api_key(config):
     return os.getenv("OPENAI_API_KEY")
 
 
-def get_stock_news_openai(query, start_date, end_date):
-    config = get_config()
-    backend_url = config["backend_url"]
-    if config.get("llm_provider", "openai").lower() == "deepseek" and "deepseek" not in backend_url:
-        backend_url = "https://api.deepseek.com"
+def _build_client(config):
+    provider = config.get("llm_provider", "openai").lower()
+    default_url = _PROVIDER_DEFAULT_URL.get(provider, "https://api.openai.com/v1")
+    backend_url = config.get("backend_url", default_url)
+
+    if provider in ("openai", "openrouter", "ollama", "deepseek"):
+        backend_url = _ensure_v1_suffix(backend_url, default_url)
+        if provider == "deepseek" and "deepseek" not in backend_url:
+            backend_url = _PROVIDER_DEFAULT_URL["deepseek"]
+
     client = OpenAI(base_url=backend_url, api_key=_resolve_api_key(config))
+    use_responses_api = provider == "openai"
+    return client, use_responses_api
 
-    response = client.responses.create(
-        model=config["quick_think_llm"],
-        input=[
-            {
-                "role": "system",
-                "content": [
-                    {
-                        "type": "input_text",
-                        "text": f"Can you search Social Media for {query} from {start_date} to {end_date}? Make sure you only get the data posted during that period.",
-                    }
-                ],
-            }
-        ],
-        text={"format": {"type": "text"}},
-        reasoning={},
-        tools=[
-            {
-                "type": "web_search_preview",
-                "user_location": {"type": "approximate"},
-                "search_context_size": "low",
-            }
-        ],
+
+def _extract_responses_text(response):
+    """Extract text output from the Responses API result."""
+    outputs = getattr(response, "output", None) or []
+    for output in reversed(outputs):
+        content_list = getattr(output, "content", None) or []
+        for item in content_list:
+            text = getattr(item, "text", None) or item.get("text") if isinstance(item, dict) else None
+            if text:
+                return text
+    # Fallback to a string representation
+    return getattr(response, "output_text", None) or str(response)
+
+
+def _extract_completion_text(completion):
+    """Extract text output from Chat Completions."""
+    try:
+        return completion.choices[0].message.content
+    except Exception:
+        return str(completion)
+
+
+def _run_prompt(prompt: str):
+    """Run a prompt using the configured provider, abstracting endpoint differences."""
+    config = get_config()
+    client, use_responses_api = _build_client(config)
+    model_name = config["quick_think_llm"]
+
+    if use_responses_api:
+        response = client.responses.create(
+            model=model_name,
+            input=[
+                {
+                    "role": "system",
+                    "content": [{"type": "input_text", "text": prompt}],
+                }
+            ],
+            text={"format": {"type": "text"}},
+            reasoning={},
+            tools=[
+                {
+                    "type": "web_search_preview",
+                    "user_location": {"type": "approximate"},
+                    "search_context_size": "low",
+                }
+            ],
+            temperature=1,
+            max_output_tokens=4096,
+            top_p=1,
+            store=True,
+        )
+        return _extract_responses_text(response)
+
+    completion = client.chat.completions.create(
+        model=model_name,
+        messages=[{"role": "system", "content": prompt}],
         temperature=1,
-        max_output_tokens=4096,
+        max_tokens=4096,
         top_p=1,
-        store=True,
     )
+    return _extract_completion_text(completion)
 
-    return response.output[1].content[0].text
+
+def get_stock_news_openai(query, start_date, end_date):
+    prompt = (
+        f"Can you search Social Media for {query} from {start_date} to {end_date}? "
+        "Make sure you only get the data posted during that period."
+    )
+    return _run_prompt(prompt)
 
 
 def get_global_news_openai(curr_date, look_back_days=7, limit=5):
-    config = get_config()
-    backend_url = config["backend_url"]
-    if config.get("llm_provider", "openai").lower() == "deepseek" and "deepseek" not in backend_url:
-        backend_url = "https://api.deepseek.com"
-    client = OpenAI(base_url=backend_url, api_key=_resolve_api_key(config))
-
-    response = client.responses.create(
-        model=config["quick_think_llm"],
-        input=[
-            {
-                "role": "system",
-                "content": [
-                    {
-                        "type": "input_text",
-                        "text": f"Can you search global or macroeconomics news from {look_back_days} days before {curr_date} to {curr_date} that would be informative for trading purposes? Make sure you only get the data posted during that period. Limit the results to {limit} articles.",
-                    }
-                ],
-            }
-        ],
-        text={"format": {"type": "text"}},
-        reasoning={},
-        tools=[
-            {
-                "type": "web_search_preview",
-                "user_location": {"type": "approximate"},
-                "search_context_size": "low",
-            }
-        ],
-        temperature=1,
-        max_output_tokens=4096,
-        top_p=1,
-        store=True,
+    prompt = (
+        f"Can you search global or macroeconomics news from {look_back_days} days before {curr_date} "
+        f"to {curr_date} that would be informative for trading purposes? "
+        f"Make sure you only get the data posted during that period. Limit the results to {limit} articles."
     )
-
-    return response.output[1].content[0].text
+    return _run_prompt(prompt)
 
 
 def get_fundamentals_openai(ticker, curr_date):
-    config = get_config()
-    backend_url = config["backend_url"]
-    if config.get("llm_provider", "openai").lower() == "deepseek" and "deepseek" not in backend_url:
-        backend_url = "https://api.deepseek.com"
-    client = OpenAI(base_url=backend_url, api_key=_resolve_api_key(config))
-
-    response = client.responses.create(
-        model=config["quick_think_llm"],
-        input=[
-            {
-                "role": "system",
-                "content": [
-                    {
-                        "type": "input_text",
-                        "text": f"Can you search Fundamental for discussions on {ticker} during of the month before {curr_date} to the month of {curr_date}. Make sure you only get the data posted during that period. List as a table, with PE/PS/Cash flow/ etc",
-                    }
-                ],
-            }
-        ],
-        text={"format": {"type": "text"}},
-        reasoning={},
-        tools=[
-            {
-                "type": "web_search_preview",
-                "user_location": {"type": "approximate"},
-                "search_context_size": "low",
-            }
-        ],
-        temperature=1,
-        max_output_tokens=4096,
-        top_p=1,
-        store=True,
+    prompt = (
+        f"Can you search Fundamental for discussions on {ticker} during of the month before {curr_date} "
+        f"to the month of {curr_date}. Make sure you only get the data posted during that period. "
+        "List as a table, with PE/PS/Cash flow/ etc"
     )
-
-    return response.output[1].content[0].text
+    return _run_prompt(prompt)

@@ -1,15 +1,45 @@
+import os
 import chromadb
 from chromadb.config import Settings
 from openai import OpenAI
 
 
+def _ensure_v1_suffix(url: str, fallback: str) -> str:
+    """Ensure OpenAI-compatible endpoints include /v1."""
+    base = url or fallback
+    base = base.rstrip("/")
+    if not base.endswith("/v1"):
+        base = f"{base}/v1"
+    return base
+
+
 class FinancialSituationMemory:
     def __init__(self, name, config):
-        if config["backend_url"] == "http://localhost:11434/v1":
-            self.embedding = "nomic-embed-text"
-        else:
-            self.embedding = "text-embedding-3-small"
-        self.client = OpenAI(base_url=config["backend_url"])
+        provider = config.get("llm_provider", "openai").lower()
+        backend_url = config.get("backend_url")
+
+        # Default to OpenAI embeddings; fall back to Ollama locally; use OpenAI for providers without embeddings.
+        embedding_model = "text-embedding-3-small"
+        api_key = os.getenv("OPENAI_API_KEY")
+        base_url = _ensure_v1_suffix(backend_url, "https://api.openai.com/v1")
+
+        if provider == "ollama":
+            embedding_model = "nomic-embed-text"
+            base_url = _ensure_v1_suffix(backend_url, "http://localhost:11434/v1")
+            api_key = None
+        elif provider == "openrouter":
+            api_key = os.getenv("OPENROUTER_API_KEY") or api_key
+        elif provider not in ("openai", "openrouter", "ollama"):
+            # DeepSeek/Gemini/Anthropic lack embeddings; use OpenAI as a dedicated embeddings backend.
+            base_url = _ensure_v1_suffix(None, "https://api.openai.com/v1")
+            api_key = os.getenv("OPENAI_API_KEY")
+            if not api_key:
+                raise ValueError(
+                    "OPENAI_API_KEY is required for embeddings when using this provider."
+                )
+
+        self.embedding = embedding_model
+        self.client = OpenAI(base_url=base_url, api_key=api_key)
         self.chroma_client = chromadb.Client(Settings(allow_reset=True))
         self.situation_collection = self.chroma_client.create_collection(name=name)
 

@@ -159,11 +159,15 @@ def select_shallow_thinking_agent(provider) -> str:
         ]
     }
 
+    provider_key = provider.lower()
+    if provider_key == "google":
+        provider_key = "gemini"
+
     choice = questionary.select(
         "Select Your [Quick-Thinking LLM Engine]:",
         choices=[
             questionary.Choice(display, value=value)
-            for display, value in SHALLOW_AGENT_OPTIONS[provider.lower()]
+            for display, value in SHALLOW_AGENT_OPTIONS[provider_key]
         ],
         instruction="\n- Use arrow keys to navigate\n- Press Enter to select",
         style=questionary.Style(
@@ -224,11 +228,15 @@ def select_deep_thinking_agent(provider) -> str:
         ]
     }
     
+    provider_key = provider.lower()
+    if provider_key == "google":
+        provider_key = "gemini"
+
     choice = questionary.select(
         "Select Your [Deep-Thinking LLM Engine]:",
         choices=[
             questionary.Choice(display, value=value)
-            for display, value in DEEP_AGENT_OPTIONS[provider.lower()]
+            for display, value in DEEP_AGENT_OPTIONS[provider_key]
         ],
         instruction="\n- Use arrow keys to navigate\n- Press Enter to select",
         style=questionary.Style(
@@ -253,7 +261,7 @@ def select_llm_provider() -> tuple[str, str]:
         ("OpenAI", "openai", "https://api.openai.com/v1"),
         ("Anthropic", "anthropic", "https://api.anthropic.com/"),
         ("Gemini (Google AI Studio)", "gemini", "https://generativelanguage.googleapis.com/v1"),
-        ("DeepSeek", "deepseek", "https://api.deepseek.com"),
+        ("DeepSeek", "deepseek", "https://api.deepseek.com/v1"),
         ("Openrouter", "openrouter", "https://openrouter.ai/api/v1"),
         ("Ollama", "ollama", "http://localhost:11434/v1"),        
     ]

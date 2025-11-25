@@ -57,7 +57,7 @@ DEFAULT_CONFIG = {
     # "llm_provider": "deepseek",
     # "deep_think_llm": "deepseek-reasoner",  # DeepSeek R1 - Advanced reasoning
     # "quick_think_llm": "deepseek-chat",     # DeepSeek V3.1-Terminus
-    # "backend_url": "https://api.deepseek.com",
+    # "backend_url": "https://api.deepseek.com/v1",
 
     # ---------------------------------------------------------------------------
     # Configuration 3: Speed + Value (Gemini 2.5) ⚡
@@ -132,7 +132,7 @@ DEFAULT_CONFIG = {
 # config["llm_provider"] = "deepseek"
 # config["deep_think_llm"] = "deepseek-reasoner"
 # config["quick_think_llm"] = "deepseek-chat"
-# config["backend_url"] = "https://api.deepseek.com"
+# config["backend_url"] = "https://api.deepseek.com/v1"
 #
 # # Option 2: Use interactive CLI
 # python -m cli.main
