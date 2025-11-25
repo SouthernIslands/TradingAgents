@@ -128,8 +128,8 @@ def select_shallow_thinking_agent(provider) -> str:
     # Define shallow thinking llm engine options with their corresponding model names
     SHALLOW_AGENT_OPTIONS = {
         "openai": [
-            ("GPT-4o-mini - Fast and efficient for quick tasks", "gpt-4o-mini"),
-            ("GPT-4.1-nano - Ultra-lightweight model for basic operations", "gpt-4.1-nano"),
+            ("GPT-4o-mini - Fast and efficient for quick tasks ($0.15/$0.60/M)", "gpt-4o-mini"),
+            ("GPT-4.1-nano - Cheapest OpenAI option ($0.10/$0.40/M)", "gpt-4.1-nano"),
             ("GPT-4.1-mini - Compact model with good performance", "gpt-4.1-mini"),
             ("GPT-4o - Standard model with solid capabilities", "gpt-4o"),
         ],
@@ -139,15 +139,19 @@ def select_shallow_thinking_agent(provider) -> str:
             ("Claude Sonnet 3.7 - Exceptional hybrid reasoning and agentic capabilities", "claude-3-7-sonnet-latest"),
             ("Claude Sonnet 4 - High performance and excellent reasoning", "claude-sonnet-4-0"),
         ],
-        "google": [
-            ("Gemini 2.0 Flash-Lite - Cost efficiency and low latency", "gemini-2.0-flash-lite"),
-            ("Gemini 2.0 Flash - Next generation features, speed, and thinking", "gemini-2.0-flash"),
-            ("Gemini 2.5 Flash - Adaptive thinking, cost efficiency", "gemini-2.5-flash-preview-05-20"),
+        "gemini": [
+            ("Gemini 2.5 Flash - Best price-performance ($0.075/M input)", "gemini-2.5-flash"),
+            ("Gemini 2.5 Flash-Lite - Cheapest option ($0.02/M input)", "gemini-2.5-flash-lite"),
+            ("Gemini 2.0 Flash - Fast with strong retrieval + reasoning", "gemini-2.0-flash"),
+            ("Gemini 2.0 Flash-Lite - Low latency budget option", "gemini-2.0-flash-lite"),
+        ],
+        "deepseek": [
+            ("DeepSeek V3 (chat) - DeepSeek V3.2-Exp non-thinking mode ($0.56/$1.68/M)", "deepseek-chat"),
         ],
         "openrouter": [
             ("Meta: Llama 4 Scout", "meta-llama/llama-4-scout:free"),
-            ("Meta: Llama 3.3 8B Instruct - A lightweight and ultra-fast variant of Llama 3.3 70B", "meta-llama/llama-3.3-8b-instruct:free"),
-            ("google/gemini-2.0-flash-exp:free - Gemini Flash 2.0 offers a significantly faster time to first token", "google/gemini-2.0-flash-exp:free"),
+            ("Meta: Llama 3.3 8B Instruct - Lightweight and ultra-fast", "meta-llama/llama-3.3-8b-instruct:free"),
+            ("Google Gemini 2.0 Flash - Fast time to first token", "google/gemini-2.0-flash-exp:free"),
         ],
         "ollama": [
             ("llama3.1 local", "llama3.1"),
@@ -186,30 +190,33 @@ def select_deep_thinking_agent(provider) -> str:
     # Define deep thinking llm engine options with their corresponding model names
     DEEP_AGENT_OPTIONS = {
         "openai": [
-            ("GPT-4.1-nano - Ultra-lightweight model for basic operations", "gpt-4.1-nano"),
-            ("GPT-4.1-mini - Compact model with good performance", "gpt-4.1-mini"),
-            ("GPT-4o - Standard model with solid capabilities", "gpt-4o"),
-            ("o4-mini - Specialized reasoning model (compact)", "o4-mini"),
+            ("o4-mini - Compact reasoning model ($0.60/$2.40/M)", "o4-mini"),
             ("o3-mini - Advanced reasoning model (lightweight)", "o3-mini"),
             ("o3 - Full advanced reasoning model", "o3"),
             ("o1 - Premier reasoning and problem-solving model", "o1"),
+            ("GPT-5.1 - Latest reasoning with dynamic thinking (Nov 2025)", "gpt-5.1"),
+            ("GPT-4o - Standard model with solid capabilities", "gpt-4o"),
         ],
         "anthropic": [
             ("Claude Haiku 3.5 - Fast inference and standard capabilities", "claude-3-5-haiku-latest"),
             ("Claude Sonnet 3.5 - Highly capable standard model", "claude-3-5-sonnet-latest"),
             ("Claude Sonnet 3.7 - Exceptional hybrid reasoning and agentic capabilities", "claude-3-7-sonnet-latest"),
             ("Claude Sonnet 4 - High performance and excellent reasoning", "claude-sonnet-4-0"),
-            ("Claude Opus 4 - Most powerful Anthropic model", "	claude-opus-4-0"),
+            ("Claude Opus 4 - Most powerful Anthropic model", "claude-opus-4-0"),
         ],
-        "google": [
-            ("Gemini 2.0 Flash-Lite - Cost efficiency and low latency", "gemini-2.0-flash-lite"),
-            ("Gemini 2.0 Flash - Next generation features, speed, and thinking", "gemini-2.0-flash"),
-            ("Gemini 2.5 Flash - Adaptive thinking, cost efficiency", "gemini-2.5-flash-preview-05-20"),
-            ("Gemini 2.5 Pro", "gemini-2.5-pro-preview-06-05"),
+        "gemini": [
+            ("Gemini 3 Pro - Latest flagship, beat GPT-5 Pro on 19/20 benchmarks (Nov 2025)", "gemini-3-pro-preview"),
+            ("Gemini 2.5 Pro - High-performance thinking ($4.00/$20.00/M)", "gemini-2.5-pro"),
+            ("Gemini 2.0 Flash Thinking - Fast structured reasoning", "gemini-2.0-flash-thinking-exp-01-21"),
+            ("Gemini 2.0 Pro - Strong Gemini reasoning", "gemini-2.0-pro-exp-02-05"),
+        ],
+        "deepseek": [
+            ("DeepSeek R1 (reasoner) - Best value reasoning model ($0.56/$1.68/M)", "deepseek-reasoner"),
+            ("DeepSeek V3 (chat) - DeepSeek V3.2-Exp non-thinking mode", "deepseek-chat"),
         ],
         "openrouter": [
-            ("DeepSeek V3 - a 685B-parameter, mixture-of-experts model", "deepseek/deepseek-chat-v3-0324:free"),
-            ("Deepseek - latest iteration of the flagship chat model family from the DeepSeek team.", "deepseek/deepseek-chat-v3-0324:free"),
+            ("DeepSeek R1 - Chain-of-thought reasoning", "deepseek/deepseek-r1:free"),
+            ("DeepSeek V3 - 685B-parameter MoE model", "deepseek/deepseek-chat-v3-0324:free"),
         ],
         "ollama": [
             ("llama3.1 local", "llama3.1"),
@@ -240,21 +247,22 @@ def select_deep_thinking_agent(provider) -> str:
     return choice
 
 def select_llm_provider() -> tuple[str, str]:
-    """Select the OpenAI api url using interactive selection."""
-    # Define OpenAI api options with their corresponding endpoints
+    """Select the LLM provider/api url using interactive selection."""
+    # Define provider options with their corresponding endpoints and slugs
     BASE_URLS = [
-        ("OpenAI", "https://api.openai.com/v1"),
-        ("Anthropic", "https://api.anthropic.com/"),
-        ("Google", "https://generativelanguage.googleapis.com/v1"),
-        ("Openrouter", "https://openrouter.ai/api/v1"),
-        ("Ollama", "http://localhost:11434/v1"),        
+        ("OpenAI", "openai", "https://api.openai.com/v1"),
+        ("Anthropic", "anthropic", "https://api.anthropic.com/"),
+        ("Gemini (Google AI Studio)", "gemini", "https://generativelanguage.googleapis.com/v1"),
+        ("DeepSeek", "deepseek", "https://api.deepseek.com"),
+        ("Openrouter", "openrouter", "https://openrouter.ai/api/v1"),
+        ("Ollama", "ollama", "http://localhost:11434/v1"),        
     ]
     
     choice = questionary.select(
         "Select your LLM Provider:",
         choices=[
-            questionary.Choice(display, value=(display, value))
-            for display, value in BASE_URLS
+            questionary.Choice(display, value=(display, slug, url))
+            for display, slug, url in BASE_URLS
         ],
         instruction="\n- Use arrow keys to navigate\n- Press Enter to select",
         style=questionary.Style(
@@ -267,10 +275,10 @@ def select_llm_provider() -> tuple[str, str]:
     ).ask()
     
     if choice is None:
-        console.print("\n[red]no OpenAI backend selected. Exiting...[/red]")
+        console.print("\n[red]no LLM provider selected. Exiting...[/red]")
         exit(1)
     
-    display_name, url = choice
+    display_name, slug, url = choice
     print(f"You selected: {display_name}\tURL: {url}")
     
-    return display_name, url
+    return slug, url
