@@ -40,7 +40,7 @@ DEFAULT_CONFIG = {
     "llm_provider": "openai",
     "deep_think_llm": "o4-mini",        # $0.60/$2.40/M - Compact reasoning
     "quick_think_llm": "gpt-4o-mini",   # $0.15/$0.60/M - Reliable & fast
-    "news_llm": "gpt-4o-mini",          # Force OpenAI-compatible model for web search
+    "news_llm": "gpt-5.1-2025-11-13",  # Force OpenAI-compatible model for web search
     "backend_url": "https://api.openai.com/v1",
 
     # ===========================================================================

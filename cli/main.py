@@ -90,7 +90,10 @@ class MessageBuffer:
 
     def update_report_section(self, section_name, content):
         if section_name in self.report_sections:
-            self.report_sections[section_name] = content
+            normalized_content = (
+                None if content is None else extract_content_string(content)
+            )
+            self.report_sections[section_name] = normalized_content
             self._update_current_report()
 
     def _update_current_report(self):
@@ -102,7 +105,7 @@ class MessageBuffer:
         for section, content in self.report_sections.items():
             if content is not None:
                 latest_section = section
-                latest_content = content
+                latest_content = extract_content_string(content)
                
         if latest_section and latest_content:
             # Format the current section for display

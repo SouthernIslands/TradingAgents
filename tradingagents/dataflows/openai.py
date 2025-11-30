@@ -119,13 +119,17 @@ def get_stock_news_openai(query, start_date, end_date):
     return _run_prompt(prompt)
 
 
-def get_global_news_openai(curr_date, look_back_days=7, limit=5):
+def get_global_news_openai(curr_date, look_back_days=7, limit=20):
     prompt = (
         f"Can you search global or macroeconomics news from {look_back_days} days before {curr_date} "
         f"to {curr_date} that would be informative for trading purposes? "
         f"Make sure you only get the data posted during that period. Limit the results to {limit} articles."
     )
-    return _run_prompt(prompt)
+    result = _run_prompt(prompt)
+    snippet = result[:200].replace("\n", " ") if isinstance(result, str) else str(result)[:200]
+    length = len(result) if hasattr(result, "__len__") else "unknown"
+    print(f"DEBUG: OpenAI global news result length={length} | preview='{snippet}...'")
+    return result
 
 
 def get_fundamentals_openai(ticker, curr_date):

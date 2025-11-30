@@ -368,7 +368,7 @@ def get_simfin_income_statements(
 def get_reddit_global_news(
     curr_date: Annotated[str, "Current date in yyyy-mm-dd format"],
     look_back_days: Annotated[int, "Number of days to look back"] = 7,
-    limit: Annotated[int, "Maximum number of articles to return"] = 5,
+    limit: Annotated[int, "Maximum number of articles to return"] = 20,
 ) -> str:
     """
     Retrieve the latest top reddit news
