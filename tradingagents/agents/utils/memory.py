@@ -1,7 +1,41 @@
 import os
+from typing import List, Iterable
 import chromadb
 from chromadb.config import Settings
 from openai import OpenAI
+import numpy as np
+
+
+def _chunk_text(text: str, max_tokens_per_chunk: int = 7000, chars_per_token: int = 4) -> List[str]:
+    """
+    Chunk text for embeddings to avoid token overflows.
+    Uses a simple chars-per-token heuristic; breaks on character boundaries.
+    """
+    char_limit = max_tokens_per_chunk * chars_per_token
+    if len(text) <= char_limit:
+        return [text]
+    chunks = []
+    for i in range(0, len(text), char_limit):
+        chunks.append(text[i : i + char_limit])
+    return chunks
+
+
+def _batch_chunks(chunks: List[str], max_tokens_per_request: int = 280_000, chars_per_token: int = 4) -> Iterable[List[str]]:
+    """
+    Group chunks so each embeddings request stays under the per-request token cap.
+    """
+    batch: List[str] = []
+    batch_tokens = 0
+    for chunk in chunks:
+        chunk_tokens = max(1, len(chunk) // chars_per_token)
+        if batch and batch_tokens + chunk_tokens > max_tokens_per_request:
+            yield batch
+            batch = []
+            batch_tokens = 0
+        batch.append(chunk)
+        batch_tokens += chunk_tokens
+    if batch:
+        yield batch
 
 
 def _ensure_v1_suffix(url: str, fallback: str) -> str:
@@ -46,10 +80,15 @@ class FinancialSituationMemory:
     def get_embedding(self, text):
         """Get OpenAI embedding for a text"""
         
-        response = self.client.embeddings.create(
-            model=self.embedding, input=text
-        )
-        return response.data[0].embedding
+        chunks = _chunk_text(str(text))
+        vectors: List[List[float]] = []
+        for batch in _batch_chunks(chunks):
+            response = self.client.embeddings.create(model=self.embedding, input=batch)
+            vectors.extend(item.embedding for item in response.data)
+        if len(vectors) == 1:
+            return vectors[0]
+        # Average pooled embedding across chunks
+        return np.mean(np.array(vectors), axis=0).tolist()
 
     def add_situations(self, situations_and_advice):
         """Add financial situations and their corresponding advice. Parameter is a list of tuples (situation, rec)"""

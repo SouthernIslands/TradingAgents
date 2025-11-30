@@ -30,17 +30,22 @@ def _resolve_api_key(config):
 
 
 def _build_client(config):
-    provider = config.get("llm_provider", "openai").lower()
-    default_url = _PROVIDER_DEFAULT_URL.get(provider, "https://api.openai.com/v1")
+    # Always use OpenAI for news/fundamentals to get web_search via Responses API.
+    provider = "openai"
+    default_url = _PROVIDER_DEFAULT_URL[provider]
     backend_url = config.get("backend_url", default_url)
+    if "openai" not in backend_url:
+        backend_url = default_url
+    backend_url = _ensure_v1_suffix(backend_url, default_url)
 
-    if provider in ("openai", "openrouter", "ollama", "deepseek"):
-        backend_url = _ensure_v1_suffix(backend_url, default_url)
-        if provider == "deepseek" and "deepseek" not in backend_url:
-            backend_url = _PROVIDER_DEFAULT_URL["deepseek"]
+    api_key = os.getenv("OPENAI_API_KEY")
+    if not api_key:
+        raise ValueError(
+            "OPENAI_API_KEY is required for news/fundamentals (OpenAI web search)."
+        )
 
-    client = OpenAI(base_url=backend_url, api_key=_resolve_api_key(config))
-    use_responses_api = provider == "openai"
+    client = OpenAI(base_url=backend_url, api_key=api_key)
+    use_responses_api = True
     return client, use_responses_api
 
 
@@ -69,7 +74,7 @@ def _run_prompt(prompt: str):
     """Run a prompt using the configured provider, abstracting endpoint differences."""
     config = get_config()
     client, use_responses_api = _build_client(config)
-    model_name = config["quick_think_llm"]
+    model_name = config.get("news_llm") or config["quick_think_llm"]
 
     if use_responses_api:
         response = client.responses.create(

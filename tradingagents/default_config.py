@@ -40,6 +40,7 @@ DEFAULT_CONFIG = {
     "llm_provider": "openai",
     "deep_think_llm": "o4-mini",        # $0.60/$2.40/M - Compact reasoning
     "quick_think_llm": "gpt-4o-mini",   # $0.15/$0.60/M - Reliable & fast
+    "news_llm": "gpt-4o-mini",          # Force OpenAI-compatible model for web search
     "backend_url": "https://api.openai.com/v1",
 
     # ===========================================================================
@@ -114,8 +115,11 @@ DEFAULT_CONFIG = {
     },
     # Tool-level configuration (takes precedence over category-level)
     "tool_vendors": {
-        # Example: "get_stock_data": "alpha_vantage",  # Override category default
-        # Example: "get_news": "openai",               # Override category default
+        # Use OpenAI web search for global news, fall back to local Reddit cache
+        "get_global_news": "openai,local",
+        # Example overrides:
+        # "get_stock_data": "alpha_vantage",
+        # "get_news": "openai",
     },
 }
 
