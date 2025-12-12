@@ -1,24 +1,24 @@
 import os
 
 # ==============================================================================
-# TradingAgents Configuration - Updated November 25, 2025
+# TradingAgents Configuration - Updated December 11, 2025
 # ==============================================================================
 #
-# LATEST MODEL RECOMMENDATIONS (Based on Nov 25, 2025 research):
+# LATEST MODEL RECOMMENDATIONS (Based on Dec 11, 2025 research):
 #
 # Quick Model (10 agents) - For fast, high-volume tasks:
 #   - gemini-2.5-flash-lite - $0.02/M input          - CHEAPEST option
 #   - gemini-2.5-flash      - $0.075/M input         - Best price-performance
 #   - gpt-4.1-nano          - $0.10/$0.40/M          - OpenAI budget option
-#   - gpt-4o-mini           - $0.15/$0.60/M          - Reliable default
-#   - deepseek-chat         - $0.56/$1.68/M (no cache) - DeepSeek V3.1-Terminus
+#   - gpt-5-mini            - $0.15/$0.60/M          - Successor to gpt-4o-mini
+#   - deepseek-chat         - $0.28/$0.42/M (no cache) - DeepSeek V3.2 (50% cheaper!)
 #
 # Deep Model (2 agents) - For reasoning tasks:
-#   - deepseek-reasoner     - $0.56/$1.68/M (no cache) - BEST VALUE (DeepSeek R1)
-#   - o4-mini               - $0.60/$2.40/M          - OpenAI compact reasoning
-#   - gemini-3-pro-preview  - $2.00/$12.00/M         - LATEST flagship (Nov 18, 2025)
-#   - gemini-2.5-pro        - $4.00/$20.00/M         - High-performance thinking
-#   - gpt-5.1               - Premium                - Latest OpenAI (Nov 12, 2025)
+#   - deepseek-reasoner     - $0.28/$0.42/M (no cache) - BEST VALUE (DeepSeek V3.2)
+#   - o4-mini               - $1.10/$4.40/M          - OpenAI compact reasoning (200K ctx)
+#   - gpt-5.2               - $1.75/$14.00/M         - NEW! Latest OpenAI (Dec 11, 2025)
+#   - gemini-3-pro-preview  - $2.00/$12.00/M         - Google flagship (Nov 18, 2025)
+#   - gpt-5.2-pro           - $21/$168/M             - OpenAI max quality
 #
 # ==============================================================================
 
@@ -38,9 +38,9 @@ DEFAULT_CONFIG = {
     # Best for: Reliable production use
     # ---------------------------------------------------------------------------
     "llm_provider": "openai",
-    "deep_think_llm": "o4-mini",        # $0.60/$2.40/M - Compact reasoning
-    "quick_think_llm": "gpt-4o-mini",   # $0.15/$0.60/M - Reliable & fast
-    "news_llm": "gpt-5.1-2025-11-13",  # Force OpenAI-compatible model for web search
+    "deep_think_llm": "o4-mini",        # $1.10/$4.40/M - Compact reasoning (200K ctx)
+    "quick_think_llm": "gpt-5-mini",    # $0.15/$0.60/M - Successor to gpt-4o-mini
+    "news_llm": "gpt-5.2",              # Force OpenAI model for web search
     "backend_url": "https://api.openai.com/v1",
 
     # ===========================================================================
@@ -48,16 +48,18 @@ DEFAULT_CONFIG = {
     # ===========================================================================
 
     # ---------------------------------------------------------------------------
-    # Configuration 2: Ultra-Budget (DeepSeek) 💰 - BEST VALUE
+    # Configuration 2: Ultra-Budget (DeepSeek V3.2) 💰 - BEST VALUE - Updated Dec 2025!
     # ---------------------------------------------------------------------------
-    # Cost: ~$0.01-0.02 per symbol | Quality: Rivals o1/o3
-    # Best for: High-volume analysis, cost optimization
+    # Cost: ~$0.005-0.01 per symbol | Quality: Rivals GPT-5 | Speed: Fast
+    # Best for: High-volume analysis, cost optimization, agentic tasks
     # Setup: Requires DEEPSEEK_API_KEY environment variable
-    # Pricing: $0.07/M (cache hit), $0.56/M (cache miss) input, $1.68/M output
+    # Pricing: $0.028/M (cache hit), $0.28/M (cache miss) input, $0.42/M output
+    # Features: 128K context, tool-use in both thinking/non-thinking modes
+    # V3.2 highlights: Reasoning-first design, 1800+ agent environments trained
     # ---------------------------------------------------------------------------
     # "llm_provider": "deepseek",
-    # "deep_think_llm": "deepseek-reasoner",  # DeepSeek R1 - Advanced reasoning
-    # "quick_think_llm": "deepseek-chat",     # DeepSeek V3.1-Terminus
+    # "deep_think_llm": "deepseek-reasoner",  # DeepSeek V3.2 thinking mode (64K output)
+    # "quick_think_llm": "deepseek-chat",     # DeepSeek V3.2 non-thinking mode (8K output)
     # "backend_url": "https://api.deepseek.com/v1",
 
     # ---------------------------------------------------------------------------
@@ -85,16 +87,41 @@ DEFAULT_CONFIG = {
     # "backend_url": "https://generativelanguage.googleapis.com/v1",
 
     # ---------------------------------------------------------------------------
-    # Configuration 5: GPT-5.1 Latest (OpenAI) 🚀 - NEW Nov 12, 2025!
+    # Configuration 5: GPT-5.2 Latest (OpenAI) 🚀 - NEW Dec 11, 2025!
     # ---------------------------------------------------------------------------
-    # Cost: Premium tier | Quality: Frontier | Speed: Optimized thinking
-    # Best for: Latest OpenAI capabilities, agentic tasks
-    # Features: Dynamic thinking, apply_patch tool, shell tool
+    # Cost: ~$0.05-0.10 per symbol | Quality: Frontier | Speed: Optimized thinking
+    # Best for: Coding, agentic tasks, long-context (400K tokens)
+    # Features: 400K context, 128K output, Instant/Thinking/Pro modes
+    # Knowledge cutoff: August 31, 2025
     # ---------------------------------------------------------------------------
     # "llm_provider": "openai",
-    # "deep_think_llm": "gpt-5.1",           # Latest reasoning model
-    # "quick_think_llm": "gpt-4.1-nano",     # $0.10/$0.40/M - Budget option
+    # "deep_think_llm": "gpt-5.2",           # $1.75/$14/M - Latest flagship model
+    # "quick_think_llm": "gpt-5-mini",       # $0.15/$0.60/M - Fast & efficient
     # "backend_url": "https://api.openai.com/v1",
+
+    # ---------------------------------------------------------------------------
+    # Configuration 6: GPT-5.2 Pro (OpenAI) 👑 - Maximum Quality
+    # ---------------------------------------------------------------------------
+    # Cost: Premium tier | Quality: Best OpenAI | Speed: Slower (deep thinking)
+    # Best for: Difficult questions, maximum accuracy, complex reasoning
+    # Note: Responses API only, multi-turn interactions
+    # ---------------------------------------------------------------------------
+    # "llm_provider": "openai",
+    # "deep_think_llm": "gpt-5.2-pro",       # $21/$168/M - Most intelligent
+    # "quick_think_llm": "gpt-5-mini",       # $0.15/$0.60/M - Fast & efficient
+    # "backend_url": "https://api.openai.com/v1",
+
+    # ===========================================================================
+    # TEMPERATURE SETTINGS (3-Tier System)
+    # ===========================================================================
+    # Controls randomness/creativity of LLM outputs at each stage:
+    #   - retrieval_temperature: Analysts fetching data (low = stable input)
+    #   - exploration_temperature: Bull/Bear/Debators (medium = diverse opinions)
+    #   - decision_temperature: Research Manager/Risk Judge (low = reproducible)
+    # ---------------------------------------------------------------------------
+    "retrieval_temperature": 0.0,    # Tier 1: Data retrieval (0 for reproducibility)
+    "exploration_temperature": 0.6,  # Tier 2: Opinion generation (0 for reproducibility)
+    "decision_temperature": 0.0,     # Tier 3: Final decisions (0 for reproducibility)
 
     # ===========================================================================
     # DEBATE AND DISCUSSION SETTINGS

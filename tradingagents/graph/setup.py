@@ -16,8 +16,9 @@ class GraphSetup:
 
     def __init__(
         self,
-        quick_thinking_llm: ChatOpenAI,
-        deep_thinking_llm: ChatOpenAI,
+        retrieval_llm: ChatOpenAI,     # Tier 1: Analysts (temp ~0.1)
+        exploration_llm: ChatOpenAI,   # Tier 2: Bull/Bear/Debators/Trader (temp ~0.5)
+        decision_llm: ChatOpenAI,      # Tier 3: Research Manager/Risk Judge (temp ~0)
         tool_nodes: Dict[str, ToolNode],
         bull_memory,
         bear_memory,
@@ -26,9 +27,16 @@ class GraphSetup:
         risk_manager_memory,
         conditional_logic: ConditionalLogic,
     ):
-        """Initialize with required components."""
-        self.quick_thinking_llm = quick_thinking_llm
-        self.deep_thinking_llm = deep_thinking_llm
+        """Initialize with required components.
+
+        3-Tier Temperature System:
+            - retrieval_llm: Low temp for stable data retrieval (Analysts)
+            - exploration_llm: Medium temp for diverse opinions (Bull/Bear/Debators/Trader)
+            - decision_llm: Low temp for reproducible decisions (Research Manager/Risk Judge)
+        """
+        self.retrieval_llm = retrieval_llm
+        self.exploration_llm = exploration_llm
+        self.decision_llm = decision_llm
         self.tool_nodes = tool_nodes
         self.bull_memory = bull_memory
         self.bear_memory = bear_memory
@@ -52,57 +60,62 @@ class GraphSetup:
         if len(selected_analysts) == 0:
             raise ValueError("Trading Agents Graph Setup Error: no analysts selected!")
 
-        # Create analyst nodes
+        # Create analyst nodes (Tier 1: retrieval_llm - low temp for stable input)
         analyst_nodes = {}
         delete_nodes = {}
         tool_nodes = {}
 
         if "market" in selected_analysts:
             analyst_nodes["market"] = create_market_analyst(
-                self.quick_thinking_llm
+                self.retrieval_llm
             )
             delete_nodes["market"] = create_msg_delete()
             tool_nodes["market"] = self.tool_nodes["market"]
 
         if "social" in selected_analysts:
             analyst_nodes["social"] = create_social_media_analyst(
-                self.quick_thinking_llm
+                self.retrieval_llm
             )
             delete_nodes["social"] = create_msg_delete()
             tool_nodes["social"] = self.tool_nodes["social"]
 
         if "news" in selected_analysts:
             analyst_nodes["news"] = create_news_analyst(
-                self.quick_thinking_llm
+                self.retrieval_llm
             )
             delete_nodes["news"] = create_msg_delete()
             tool_nodes["news"] = self.tool_nodes["news"]
 
         if "fundamentals" in selected_analysts:
             analyst_nodes["fundamentals"] = create_fundamentals_analyst(
-                self.quick_thinking_llm
+                self.retrieval_llm
             )
             delete_nodes["fundamentals"] = create_msg_delete()
             tool_nodes["fundamentals"] = self.tool_nodes["fundamentals"]
 
         # Create researcher and manager nodes
+        # Tier 2: exploration_llm - medium temp for diverse opinions
         bull_researcher_node = create_bull_researcher(
-            self.quick_thinking_llm, self.bull_memory
+            self.exploration_llm, self.bull_memory
         )
         bear_researcher_node = create_bear_researcher(
-            self.quick_thinking_llm, self.bear_memory
+            self.exploration_llm, self.bear_memory
         )
+        # Tier 3: decision_llm - low temp for reproducible decisions
         research_manager_node = create_research_manager(
-            self.deep_thinking_llm, self.invest_judge_memory
+            self.decision_llm, self.invest_judge_memory
         )
-        trader_node = create_trader(self.quick_thinking_llm, self.trader_memory)
+        # Tier 2: exploration_llm
+        trader_node = create_trader(self.exploration_llm, self.trader_memory)
 
         # Create risk analysis nodes
-        risky_analyst = create_risky_debator(self.quick_thinking_llm)
-        neutral_analyst = create_neutral_debator(self.quick_thinking_llm)
-        safe_analyst = create_safe_debator(self.quick_thinking_llm)
+        # Tier 2: exploration_llm - medium temp for diverse risk perspectives
+        risky_analyst = create_risky_debator(self.exploration_llm)
+        neutral_analyst = create_neutral_debator(self.exploration_llm)
+        safe_analyst = create_safe_debator(self.exploration_llm)
+        # Tier 3: decision_llm - low temp for reproducible final decision
         risk_manager_node = create_risk_manager(
-            self.deep_thinking_llm, self.risk_manager_memory
+            self.decision_llm, self.risk_manager_memory
         )
 
         # Create workflow

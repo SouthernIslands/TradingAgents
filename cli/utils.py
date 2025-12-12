@@ -128,6 +128,7 @@ def select_shallow_thinking_agent(provider) -> str:
     # Define shallow thinking llm engine options with their corresponding model names
     SHALLOW_AGENT_OPTIONS = {
         "openai": [
+            ("GPT-5-mini - Successor to gpt-4o-mini ($0.15/$0.60/M)", "gpt-5-mini"),
             ("GPT-4o-mini - Fast and efficient for quick tasks ($0.15/$0.60/M)", "gpt-4o-mini"),
             ("GPT-4.1-nano - Cheapest OpenAI option ($0.10/$0.40/M)", "gpt-4.1-nano"),
             ("GPT-4.1-mini - Compact model with good performance", "gpt-4.1-mini"),
@@ -198,6 +199,8 @@ def select_deep_thinking_agent(provider) -> str:
             ("o3-mini - Advanced reasoning model (lightweight)", "o3-mini"),
             ("o3 - Full advanced reasoning model", "o3"),
             ("o1 - Premier reasoning and problem-solving model", "o1"),
+            ("GPT-5.2 - Latest flagship model ($1.75/$14.00/M, 400K context)", "gpt-5.2"),
+            ("GPT-5.2-pro - Most intelligent OpenAI model ($21/$168/M)", "gpt-5.2-pro"),
             ("GPT-5.1 - Latest reasoning with dynamic thinking (Nov 2025)", "gpt-5.1"),
             ("GPT-4o - Standard model with solid capabilities", "gpt-4o"),
         ],

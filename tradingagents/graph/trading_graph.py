@@ -82,7 +82,15 @@ class TradingAgentsGraph:
                 base = f"{base}/v1"
             return base
 
-        # Initialize LLMs
+        # Get temperature settings from config (3-tier system)
+        retrieval_temp = self.config.get("retrieval_temperature", 0.1)
+        exploration_temp = self.config.get("exploration_temperature", 0.5)
+        decision_temp = self.config.get("decision_temperature", 0.0)
+
+        # Initialize LLMs with 3-tier temperature system:
+        #   - retrieval_llm: Analysts (data fetching) - low temp for stable input
+        #   - exploration_llm: Bull/Bear/Debators/Trader - medium temp for diverse opinions
+        #   - decision_llm: Research Manager/Risk Judge - low temp for reproducible decisions
         if provider in ("openai", "ollama", "openrouter"):
             api_key = os.getenv("OPENAI_API_KEY")
             if provider == "openrouter":
@@ -93,15 +101,23 @@ class TradingAgentsGraph:
                 "openrouter": "https://openrouter.ai/api/v1",
             }[provider]
             base_url = ensure_v1_suffix(backend_url, default_url)
-            self.deep_thinking_llm = ChatOpenAI(
-                model=self.config["deep_think_llm"],
-                base_url=base_url,
-                api_key=api_key,
-            )
-            self.quick_thinking_llm = ChatOpenAI(
+            self.retrieval_llm = ChatOpenAI(
                 model=self.config["quick_think_llm"],
                 base_url=base_url,
                 api_key=api_key,
+                temperature=retrieval_temp,
+            )
+            self.exploration_llm = ChatOpenAI(
+                model=self.config["quick_think_llm"],
+                base_url=base_url,
+                api_key=api_key,
+                temperature=exploration_temp,
+            )
+            self.decision_llm = ChatOpenAI(
+                model=self.config["deep_think_llm"],
+                base_url=base_url,
+                api_key=api_key,
+                temperature=decision_temp,
             )
         elif provider == "deepseek":
             # DeepSeek follows the OpenAI-compatible API surface
@@ -110,33 +126,63 @@ class TradingAgentsGraph:
                 backend_url if backend_url and "deepseek" in backend_url else None,
                 "https://api.deepseek.com/v1",
             )
-            self.deep_thinking_llm = ChatOpenAI(
-                model=self.config["deep_think_llm"],
-                base_url=deepseek_url,
-                api_key=api_key,
-            )
-            self.quick_thinking_llm = ChatOpenAI(
+            self.retrieval_llm = ChatOpenAI(
                 model=self.config["quick_think_llm"],
                 base_url=deepseek_url,
                 api_key=api_key,
+                temperature=retrieval_temp,
+            )
+            self.exploration_llm = ChatOpenAI(
+                model=self.config["quick_think_llm"],
+                base_url=deepseek_url,
+                api_key=api_key,
+                temperature=exploration_temp,
+            )
+            self.decision_llm = ChatOpenAI(
+                model=self.config["deep_think_llm"],
+                base_url=deepseek_url,
+                api_key=api_key,
+                temperature=decision_temp,
             )
         elif provider == "anthropic":
-            self.deep_thinking_llm = ChatAnthropic(
-                model=self.config["deep_think_llm"], base_url=backend_url
+            self.retrieval_llm = ChatAnthropic(
+                model=self.config["quick_think_llm"],
+                base_url=backend_url,
+                temperature=retrieval_temp,
             )
-            self.quick_thinking_llm = ChatAnthropic(
-                model=self.config["quick_think_llm"], base_url=backend_url
+            self.exploration_llm = ChatAnthropic(
+                model=self.config["quick_think_llm"],
+                base_url=backend_url,
+                temperature=exploration_temp,
+            )
+            self.decision_llm = ChatAnthropic(
+                model=self.config["deep_think_llm"],
+                base_url=backend_url,
+                temperature=decision_temp,
             )
         elif provider in ("google", "gemini"):
             gemini_api_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
-            self.deep_thinking_llm = ChatGoogleGenerativeAI(
-                model=self.config["deep_think_llm"], api_key=gemini_api_key
+            self.retrieval_llm = ChatGoogleGenerativeAI(
+                model=self.config["quick_think_llm"],
+                api_key=gemini_api_key,
+                temperature=retrieval_temp,
             )
-            self.quick_thinking_llm = ChatGoogleGenerativeAI(
-                model=self.config["quick_think_llm"], api_key=gemini_api_key
+            self.exploration_llm = ChatGoogleGenerativeAI(
+                model=self.config["quick_think_llm"],
+                api_key=gemini_api_key,
+                temperature=exploration_temp,
+            )
+            self.decision_llm = ChatGoogleGenerativeAI(
+                model=self.config["deep_think_llm"],
+                api_key=gemini_api_key,
+                temperature=decision_temp,
             )
         else:
             raise ValueError(f"Unsupported LLM provider: {self.config['llm_provider']}")
+
+        # Backward compatibility aliases
+        self.quick_thinking_llm = self.retrieval_llm
+        self.deep_thinking_llm = self.decision_llm
         
         # Initialize memories
         self.bull_memory = FinancialSituationMemory("bull_memory", self.config)
@@ -151,8 +197,9 @@ class TradingAgentsGraph:
         # Initialize components
         self.conditional_logic = ConditionalLogic()
         self.graph_setup = GraphSetup(
-            self.quick_thinking_llm,
-            self.deep_thinking_llm,
+            self.retrieval_llm,      # Tier 1: Analysts
+            self.exploration_llm,    # Tier 2: Bull/Bear/Debators/Trader
+            self.decision_llm,       # Tier 3: Research Manager/Risk Judge
             self.tool_nodes,
             self.bull_memory,
             self.bear_memory,
@@ -163,8 +210,8 @@ class TradingAgentsGraph:
         )
 
         self.propagator = Propagator()
-        self.reflector = Reflector(self.quick_thinking_llm)
-        self.signal_processor = SignalProcessor(self.quick_thinking_llm)
+        self.reflector = Reflector(self.retrieval_llm)
+        self.signal_processor = SignalProcessor(self.retrieval_llm)
 
         # State tracking
         self.curr_state = None

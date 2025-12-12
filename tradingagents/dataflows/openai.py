@@ -75,6 +75,8 @@ def _run_prompt(prompt: str):
     config = get_config()
     client, use_responses_api = _build_client(config)
     model_name = config.get("news_llm") or config["quick_think_llm"]
+    # Use retrieval temperature for data fetching (stable output)
+    temperature = config.get("retrieval_temperature", 0.1)
 
     if use_responses_api:
         response = client.responses.create(
@@ -94,20 +96,22 @@ def _run_prompt(prompt: str):
                     "search_context_size": "low",
                 }
             ],
-            temperature=1,
+            temperature=temperature,
             max_output_tokens=4096,
             top_p=1,
             store=True,
         )
         return _extract_responses_text(response)
 
-    completion = client.chat.completions.create(
-        model=model_name,
-        messages=[{"role": "system", "content": prompt}],
-        temperature=1,
-        max_tokens=4096,
-        top_p=1,
-    )
+    completion_kwargs = {
+        "model": model_name,
+        "messages": [{"role": "system", "content": prompt}],
+        "temperature": temperature,
+        "max_tokens": 4096,
+        "top_p": 1,
+    }
+
+    completion = client.chat.completions.create(**completion_kwargs)
     return _extract_completion_text(completion)
 
 
