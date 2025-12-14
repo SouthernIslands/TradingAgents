@@ -128,7 +128,7 @@ def select_shallow_thinking_agent(provider) -> str:
     # Define shallow thinking llm engine options with their corresponding model names
     SHALLOW_AGENT_OPTIONS = {
         "openai": [
-            ("GPT-5-mini - Successor to gpt-4o-mini ($0.15/$0.60/M)", "gpt-5-mini"),
+            ("GPT-5-mini - Successor to gpt-4o-mini ($0.25/$2.00/M)", "gpt-5-mini"),
             ("GPT-4o-mini - Fast and efficient for quick tasks ($0.15/$0.60/M)", "gpt-4o-mini"),
             ("GPT-4.1-nano - Cheapest OpenAI option ($0.10/$0.40/M)", "gpt-4.1-nano"),
             ("GPT-4.1-mini - Compact model with good performance", "gpt-4.1-mini"),
@@ -141,13 +141,14 @@ def select_shallow_thinking_agent(provider) -> str:
             ("Claude Sonnet 4 - High performance and excellent reasoning", "claude-sonnet-4-0"),
         ],
         "gemini": [
-            ("Gemini 2.5 Flash - Best price-performance ($0.075/M input)", "gemini-2.5-flash"),
-            ("Gemini 2.5 Flash-Lite - Cheapest option ($0.02/M input)", "gemini-2.5-flash-lite"),
+            ("Gemini 2.5 Flash (Sep 2025) - 50% less verbose, fixes table bug ($0.30/$2.50/M)", "gemini-2.5-flash-preview-09-2025"),
+            ("Gemini 2.5 Flash - Best price-performance ($0.30/$2.50/M)", "gemini-2.5-flash"),
+            ("Gemini 2.5 Flash-Lite - Cheapest option, no thinking ($0.10/$0.40/M)", "gemini-2.5-flash-lite"),
             ("Gemini 2.0 Flash - Fast with strong retrieval + reasoning", "gemini-2.0-flash"),
             ("Gemini 2.0 Flash-Lite - Low latency budget option", "gemini-2.0-flash-lite"),
         ],
         "deepseek": [
-            ("DeepSeek V3 (chat) - DeepSeek V3.2-Exp non-thinking mode ($0.56/$1.68/M)", "deepseek-chat"),
+            ("DeepSeek V3 (chat) - DeepSeek V3.2 non-thinking mode ($0.28/$0.42/M, cache-hit input $0.028/M)", "deepseek-chat"),
         ],
         "openrouter": [
             ("Meta: Llama 4 Scout", "meta-llama/llama-4-scout:free"),
@@ -195,7 +196,7 @@ def select_deep_thinking_agent(provider) -> str:
     # Define deep thinking llm engine options with their corresponding model names
     DEEP_AGENT_OPTIONS = {
         "openai": [
-            ("o4-mini - Compact reasoning model ($0.60/$2.40/M)", "o4-mini"),
+            ("o4-mini - Compact reasoning model ($1.10/$4.40/M)", "o4-mini"),
             ("o3-mini - Advanced reasoning model (lightweight)", "o3-mini"),
             ("o3 - Full advanced reasoning model", "o3"),
             ("o1 - Premier reasoning and problem-solving model", "o1"),
@@ -213,12 +214,12 @@ def select_deep_thinking_agent(provider) -> str:
         ],
         "gemini": [
             ("Gemini 3 Pro - Latest flagship, beat GPT-5 Pro on 19/20 benchmarks (Nov 2025)", "gemini-3-pro-preview"),
-            ("Gemini 2.5 Pro - High-performance thinking ($4.00/$20.00/M)", "gemini-2.5-pro"),
+            ("Gemini 2.5 Pro - High-performance thinking ($1.25/$10.00/M, <=200k prompt)", "gemini-2.5-pro"),
             ("Gemini 2.0 Flash Thinking - Fast structured reasoning", "gemini-2.0-flash-thinking-exp-01-21"),
             ("Gemini 2.0 Pro - Strong Gemini reasoning", "gemini-2.0-pro-exp-02-05"),
         ],
         "deepseek": [
-            ("DeepSeek R1 (reasoner) - Best value reasoning model ($0.56/$1.68/M)", "deepseek-reasoner"),
+            ("DeepSeek R1 (reasoner) - Best value reasoning model ($0.28/$0.42/M, cache-hit input $0.028/M)", "deepseek-reasoner"),
             ("DeepSeek V3 (chat) - DeepSeek V3.2-Exp non-thinking mode", "deepseek-chat"),
         ],
         "openrouter": [

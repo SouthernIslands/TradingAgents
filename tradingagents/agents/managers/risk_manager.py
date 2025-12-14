@@ -1,5 +1,6 @@
 import time
 import json
+from tradingagents.agents.utils.agent_utils import invoke_llm_with_retry
 
 
 def create_risk_manager(llm, memory):
@@ -43,7 +44,7 @@ Deliverables:
 
 Focus on actionable insights and continuous improvement. Build on past lessons, critically evaluate all perspectives, and ensure each decision advances better outcomes."""
 
-        response = llm.invoke(prompt)
+        response = invoke_llm_with_retry(llm, prompt)
 
         new_risk_debate_state = {
             "judge_decision": response.content,

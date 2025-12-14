@@ -1,5 +1,6 @@
 import time
 import json
+from tradingagents.agents.utils.agent_utils import invoke_llm_with_retry
 
 
 def create_research_manager(llm, memory):
@@ -36,7 +37,7 @@ Here are your past reflections on mistakes:
 Here is the debate:
 Debate History:
 {history}"""
-        response = llm.invoke(prompt)
+        response = invoke_llm_with_retry(llm, prompt)
 
         new_investment_debate_state = {
             "judge_decision": response.content,

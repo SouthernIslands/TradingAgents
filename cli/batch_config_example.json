@@ -1,0 +1,17 @@
+{
+  "tickers": ["AAPL", "NVDA"],
+  "date": "2025-12-12",
+  "runs": 3,
+  "parallel": false,
+  "provider": "deepseek",
+  "quick_model": "deepseek-chat",
+  "deep_model": "deepseek-reasoner",
+  "analysts": ["market", "social", "news", "fundamentals"],
+  "config": {
+    "retrieval_temperature": 0.1,
+    "exploration_temperature": 0.5,
+    "decision_temperature": 0.0,
+    "max_debate_rounds": 1,
+    "max_risk_discuss_rounds": 1
+  }
+}

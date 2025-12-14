@@ -1,6 +1,7 @@
 import functools
 import time
 import json
+from tradingagents.agents.utils.agent_utils import invoke_llm_with_retry
 
 
 def create_trader(llm, memory):
@@ -35,7 +36,7 @@ def create_trader(llm, memory):
             context,
         ]
 
-        result = llm.invoke(messages)
+        result = invoke_llm_with_retry(llm, messages)
 
         return {
             "messages": [result],

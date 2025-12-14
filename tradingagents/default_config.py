@@ -1,17 +1,18 @@
 import os
 
 # ==============================================================================
-# TradingAgents Configuration - Updated December 11, 2025
+# TradingAgents Configuration - Updated December 13, 2025
 # ==============================================================================
 #
-# LATEST MODEL RECOMMENDATIONS (Based on Dec 11, 2025 research):
+# LATEST MODEL RECOMMENDATIONS (Based on Dec 13, 2025 research):
 #
 # Quick Model (10 agents) - For fast, high-volume tasks:
-#   - gemini-2.5-flash-lite - $0.02/M input          - CHEAPEST option
-#   - gemini-2.5-flash      - $0.075/M input         - Best price-performance
-#   - gpt-4.1-nano          - $0.10/$0.40/M          - OpenAI budget option
-#   - gpt-5-mini            - $0.15/$0.60/M          - Successor to gpt-4o-mini
-#   - deepseek-chat         - $0.28/$0.42/M (no cache) - DeepSeek V3.2 (50% cheaper!)
+#   - gemini-2.5-flash-lite            - $0.10/$0.40/M   - CHEAPEST, no thinking
+#   - gemini-2.5-flash-preview-09-2025 - $0.30/$2.50/M   - 50% less verbose, fixes table bug
+#   - gemini-2.5-flash                 - $0.30/$2.50/M   - Best price-performance (has thinking)
+#   - gpt-4.1-nano                     - $0.10/$0.40/M   - OpenAI budget option
+#   - gpt-5-mini                       - $0.25/$2.00/M   - Successor to gpt-4o-mini
+#   - deepseek-chat                    - $0.28/$0.42/M   - DeepSeek V3.2 (50% cheaper!)
 #
 # Deep Model (2 agents) - For reasoning tasks:
 #   - deepseek-reasoner     - $0.28/$0.42/M (no cache) - BEST VALUE (DeepSeek V3.2)
@@ -39,7 +40,7 @@ DEFAULT_CONFIG = {
     # ---------------------------------------------------------------------------
     "llm_provider": "openai",
     "deep_think_llm": "o4-mini",        # $1.10/$4.40/M - Compact reasoning (200K ctx)
-    "quick_think_llm": "gpt-5-mini",    # $0.15/$0.60/M - Successor to gpt-4o-mini
+    "quick_think_llm": "gpt-5-mini",    # $0.25/$2.00/M - Successor to gpt-4o-mini
     "news_llm": "gpt-5.2",              # Force OpenAI model for web search
     "backend_url": "https://api.openai.com/v1",
 
@@ -70,12 +71,24 @@ DEFAULT_CONFIG = {
     # Setup: Requires GEMINI_API_KEY or GOOGLE_API_KEY environment variable
     # ---------------------------------------------------------------------------
     # "llm_provider": "gemini",
-    # "deep_think_llm": "gemini-2.5-pro",    # $4.00/$20.00/M - High-performance
-    # "quick_think_llm": "gemini-2.5-flash", # $0.075/M - Best price-performance
+    # "deep_think_llm": "gemini-2.5-pro",    # $1.25/$10.00/M - High-performance (<=200k prompt)
+    # "quick_think_llm": "gemini-2.5-flash", # $0.30/$2.50/M - Best price-performance
     # "backend_url": "https://generativelanguage.googleapis.com/v1",
 
     # ---------------------------------------------------------------------------
-    # Configuration 4: Maximum Quality (Gemini 3) 🏆 - NEW Nov 18, 2025!
+    # Configuration 4: Gemini 2.5 Flash (Sep 2025 Preview) 🔧 - FIXES TABLE BUG
+    # ---------------------------------------------------------------------------
+    # Cost: ~$0.03-0.05 per symbol | Quality: Very good | Speed: Fastest
+    # Best for: Avoiding markdown table padding bug, 50% less verbose output
+    # Note: Sep 2025 preview has reduced verbosity and better token efficiency
+    # ---------------------------------------------------------------------------
+    # "llm_provider": "gemini",
+    # "deep_think_llm": "gemini-2.5-flash",                  # $0.30/$2.50/M - For reasoning tasks
+    # "quick_think_llm": "gemini-2.5-flash-preview-09-2025", # 50% less verbose!
+    # "backend_url": "https://generativelanguage.googleapis.com/v1",
+
+    # ---------------------------------------------------------------------------
+    # Configuration 5: Maximum Quality (Gemini 3) 🏆 - NEW Nov 18, 2025!
     # ---------------------------------------------------------------------------
     # Cost: ~$0.03-0.05 per symbol | Quality: Best in class | Speed: Fast
     # Best for: Multimodal analysis, latest technology
@@ -83,11 +96,11 @@ DEFAULT_CONFIG = {
     # ---------------------------------------------------------------------------
     # "llm_provider": "gemini",
     # "deep_think_llm": "gemini-3-pro-preview",  # $2.00/$12.00/M - Latest flagship!
-    # "quick_think_llm": "gemini-2.5-flash", # $0.075/M - Best price-performance
+    # "quick_think_llm": "gemini-2.5-flash", # $0.30/$2.50/M - Best price-performance
     # "backend_url": "https://generativelanguage.googleapis.com/v1",
 
     # ---------------------------------------------------------------------------
-    # Configuration 5: GPT-5.2 Latest (OpenAI) 🚀 - NEW Dec 11, 2025!
+    # Configuration 6: GPT-5.2 Latest (OpenAI) 🚀 - NEW Dec 11, 2025!
     # ---------------------------------------------------------------------------
     # Cost: ~$0.05-0.10 per symbol | Quality: Frontier | Speed: Optimized thinking
     # Best for: Coding, agentic tasks, long-context (400K tokens)
@@ -96,11 +109,11 @@ DEFAULT_CONFIG = {
     # ---------------------------------------------------------------------------
     # "llm_provider": "openai",
     # "deep_think_llm": "gpt-5.2",           # $1.75/$14/M - Latest flagship model
-    # "quick_think_llm": "gpt-5-mini",       # $0.15/$0.60/M - Fast & efficient
+    # "quick_think_llm": "gpt-5-mini",       # $0.25/$2.00/M - Fast & efficient
     # "backend_url": "https://api.openai.com/v1",
 
     # ---------------------------------------------------------------------------
-    # Configuration 6: GPT-5.2 Pro (OpenAI) 👑 - Maximum Quality
+    # Configuration 7: GPT-5.2 Pro (OpenAI) 👑 - Maximum Quality
     # ---------------------------------------------------------------------------
     # Cost: Premium tier | Quality: Best OpenAI | Speed: Slower (deep thinking)
     # Best for: Difficult questions, maximum accuracy, complex reasoning
@@ -108,7 +121,7 @@ DEFAULT_CONFIG = {
     # ---------------------------------------------------------------------------
     # "llm_provider": "openai",
     # "deep_think_llm": "gpt-5.2-pro",       # $21/$168/M - Most intelligent
-    # "quick_think_llm": "gpt-5-mini",       # $0.15/$0.60/M - Fast & efficient
+    # "quick_think_llm": "gpt-5-mini",       # $0.25/$2.00/M - Fast & efficient
     # "backend_url": "https://api.openai.com/v1",
 
     # ===========================================================================
@@ -119,8 +132,8 @@ DEFAULT_CONFIG = {
     #   - exploration_temperature: Bull/Bear/Debators (medium = diverse opinions)
     #   - decision_temperature: Research Manager/Risk Judge (low = reproducible)
     # ---------------------------------------------------------------------------
-    "retrieval_temperature": 0.0,    # Tier 1: Data retrieval (0 for reproducibility)
-    "exploration_temperature": 0.6,  # Tier 2: Opinion generation (0 for reproducibility)
+    "retrieval_temperature": 0.1,    # Tier 1: Data retrieval (0.1 for reproducibility)
+    "exploration_temperature": 0.5,  # Tier 2: Opinion generation
     "decision_temperature": 0.0,     # Tier 3: Final decisions (0 for reproducibility)
 
     # ===========================================================================

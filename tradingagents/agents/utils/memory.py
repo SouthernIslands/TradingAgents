@@ -4,14 +4,36 @@ import chromadb
 from chromadb.config import Settings
 from openai import OpenAI
 import numpy as np
+from tenacity import (
+    retry,
+    stop_after_attempt,
+    wait_exponential,
+    retry_if_exception,
+)
 
 
-def _chunk_text(text: str, max_tokens_per_chunk: int = 7000, chars_per_token: int = 4) -> List[str]:
+def _is_rate_limit_error(exception):
+    """Check if exception is a rate limit error."""
+    error_str = str(exception).lower()
+    return any(indicator in error_str for indicator in [
+        "429",
+        "rate limit",
+        "rate_limit",
+        "resourceexhausted",
+        "resource exhausted",
+        "quota exceeded",
+        "too many requests",
+    ])
+
+
+def _chunk_text(text: str, max_tokens_per_chunk: int = 5000, chars_per_token: float = 1.5) -> List[str]:
     """
     Chunk text for embeddings to avoid token overflows.
-    Uses a simple chars-per-token heuristic; breaks on character boundaries.
+    Uses a very conservative chars-per-token heuristic (1.5 chars/token) to handle
+    dense financial data with many numbers and symbols.
+    text-embedding-3-small has 8191 token limit; we target 5000 for safety buffer.
     """
-    char_limit = max_tokens_per_chunk * chars_per_token
+    char_limit = int(max_tokens_per_chunk * chars_per_token)  # 5000 * 1.5 = 7500 chars
     if len(text) <= char_limit:
         return [text]
     chunks = []
@@ -20,14 +42,15 @@ def _chunk_text(text: str, max_tokens_per_chunk: int = 7000, chars_per_token: in
     return chunks
 
 
-def _batch_chunks(chunks: List[str], max_tokens_per_request: int = 280_000, chars_per_token: int = 4) -> Iterable[List[str]]:
+def _batch_chunks(chunks: List[str], max_tokens_per_request: int = 280_000, chars_per_token: float = 1.5) -> Iterable[List[str]]:
     """
     Group chunks so each embeddings request stays under the per-request token cap.
+    Uses conservative 1.5 chars/token to match _chunk_text heuristic.
     """
     batch: List[str] = []
     batch_tokens = 0
     for chunk in chunks:
-        chunk_tokens = max(1, len(chunk) // chars_per_token)
+        chunk_tokens = max(1, int(len(chunk) / chars_per_token))
         if batch and batch_tokens + chunk_tokens > max_tokens_per_request:
             yield batch
             batch = []
@@ -75,20 +98,41 @@ class FinancialSituationMemory:
         self.embedding = embedding_model
         self.client = OpenAI(base_url=base_url, api_key=api_key)
         self.chroma_client = chromadb.Client(Settings(allow_reset=True))
+        self.collection_name = name
         self.situation_collection = self.chroma_client.create_collection(name=name)
 
+    def cleanup(self):
+        """Delete the collection to free memory."""
+        try:
+            self.chroma_client.delete_collection(name=self.collection_name)
+        except Exception:
+            pass  # Collection may already be deleted
+
     def get_embedding(self, text):
-        """Get OpenAI embedding for a text"""
-        
+        """Get OpenAI embedding for a text with retry logic for rate limits."""
+
         chunks = _chunk_text(str(text))
         vectors: List[List[float]] = []
         for batch in _batch_chunks(chunks):
-            response = self.client.embeddings.create(model=self.embedding, input=batch)
+            response = self._create_embedding_with_retry(batch)
             vectors.extend(item.embedding for item in response.data)
         if len(vectors) == 1:
             return vectors[0]
         # Average pooled embedding across chunks
         return np.mean(np.array(vectors), axis=0).tolist()
+
+    @retry(
+        retry=retry_if_exception(_is_rate_limit_error),
+        wait=wait_exponential(multiplier=2, min=1, max=60),  # 1s → 2s → 4s → ... → 60s
+        stop=stop_after_attempt(5),
+        before_sleep=lambda retry_state: print(
+            f"Embedding rate limit hit. Retrying in {retry_state.next_action.sleep:.1f}s... "
+            f"(attempt {retry_state.attempt_number}/5)"
+        ),
+    )
+    def _create_embedding_with_retry(self, batch):
+        """Create embedding with retry logic for rate limits."""
+        return self.client.embeddings.create(model=self.embedding, input=batch)
 
     def add_situations(self, situations_and_advice):
         """Add financial situations and their corresponding advice. Parameter is a list of tuples (situation, rec)"""

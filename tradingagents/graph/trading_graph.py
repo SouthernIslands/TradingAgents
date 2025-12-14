@@ -184,12 +184,13 @@ class TradingAgentsGraph:
         self.quick_thinking_llm = self.retrieval_llm
         self.deep_thinking_llm = self.decision_llm
         
-        # Initialize memories
-        self.bull_memory = FinancialSituationMemory("bull_memory", self.config)
-        self.bear_memory = FinancialSituationMemory("bear_memory", self.config)
-        self.trader_memory = FinancialSituationMemory("trader_memory", self.config)
-        self.invest_judge_memory = FinancialSituationMemory("invest_judge_memory", self.config)
-        self.risk_manager_memory = FinancialSituationMemory("risk_manager_memory", self.config)
+        # Initialize memories (use run_id suffix for isolation in batch runs)
+        memory_suffix = f"_{self.config.get('run_id')}" if self.config.get('run_id') else ""
+        self.bull_memory = FinancialSituationMemory(f"bull_memory{memory_suffix}", self.config)
+        self.bear_memory = FinancialSituationMemory(f"bear_memory{memory_suffix}", self.config)
+        self.trader_memory = FinancialSituationMemory(f"trader_memory{memory_suffix}", self.config)
+        self.invest_judge_memory = FinancialSituationMemory(f"invest_judge_memory{memory_suffix}", self.config)
+        self.risk_manager_memory = FinancialSituationMemory(f"risk_manager_memory{memory_suffix}", self.config)
 
         # Create tool nodes
         self.tool_nodes = self._create_tool_nodes()
@@ -356,3 +357,14 @@ class TradingAgentsGraph:
     def process_signal(self, full_signal):
         """Process a signal to extract the core decision."""
         return self.signal_processor.process_signal(full_signal)
+
+    def cleanup(self):
+        """Clean up ChromaDB collections to free memory."""
+        for memory in [
+            self.bull_memory,
+            self.bear_memory,
+            self.trader_memory,
+            self.invest_judge_memory,
+            self.risk_manager_memory,
+        ]:
+            memory.cleanup()
