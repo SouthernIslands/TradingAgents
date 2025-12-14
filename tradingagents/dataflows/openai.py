@@ -77,6 +77,7 @@ def _run_prompt(prompt: str):
     model_name = config.get("news_llm") or config["quick_think_llm"]
     # Use retrieval temperature for data fetching (stable output)
     temperature = config.get("retrieval_temperature", 0.1)
+    max_output_tokens = config.get("max_output_tokens", 4096)
 
     if use_responses_api:
         response = client.responses.create(
@@ -97,7 +98,7 @@ def _run_prompt(prompt: str):
                 }
             ],
             temperature=temperature,
-            max_output_tokens=4096,
+            max_output_tokens=max_output_tokens,
             top_p=1,
             store=True,
         )
@@ -107,7 +108,7 @@ def _run_prompt(prompt: str):
         "model": model_name,
         "messages": [{"role": "system", "content": prompt}],
         "temperature": temperature,
-        "max_tokens": 4096,
+        "max_tokens": max_output_tokens,
         "top_p": 1,
     }
 

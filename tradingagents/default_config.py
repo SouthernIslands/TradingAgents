@@ -44,6 +44,32 @@ DEFAULT_CONFIG = {
     "news_llm": "gpt-5.2",              # Force OpenAI model for web search
     "backend_url": "https://api.openai.com/v1",
 
+    # Output-length guardrail (mapped to provider-specific params at runtime):
+    # - OpenAI/DeepSeek/Ollama/OpenRouter: `max_tokens`
+    # - Anthropic: `max_tokens`
+    # - Gemini: `max_output_tokens`
+    # NOTE: This is an upper bound; providers/models will clamp or error if above their supported max output.
+    "max_output_tokens": 128_000,
+
+    # Runtime prompt/output hygiene to reduce token bloat (esp. padded markdown tables / large tool outputs).
+    # Tune these if you hit quota or see "input_token_count" errors from Gemini.
+    "llm_runtime": {
+        # Conservative heuristic for estimating tokens from characters (lower => more conservative).
+        "chars_per_token_estimate": 2.5,
+        # Per-message caps (tool outputs are usually the biggest offenders).
+        "max_tool_output_chars": 50_000,
+        "max_message_chars": 120_000,
+        # Optional global caps per request (set smaller to reduce per-call token usage).
+        # "max_input_chars": 200_000,
+        # "max_input_tokens_estimate": 50_000,
+        # Post-processing of model outputs before storing/propagating through the graph.
+        # This helps when models emit huge padded markdown tables.
+        # "max_output_chars": 80_000,
+        "compact_markdown_tables": True,
+        "warn_on_input_truncation": True,
+        "warn_on_output_truncation": True,
+    },
+
     # ===========================================================================
     # ALTERNATIVE CONFIGURATIONS (Uncomment to use)
     # ===========================================================================

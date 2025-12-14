@@ -86,6 +86,7 @@ class TradingAgentsGraph:
         retrieval_temp = self.config.get("retrieval_temperature", 0.1)
         exploration_temp = self.config.get("exploration_temperature", 0.5)
         decision_temp = self.config.get("decision_temperature", 0.0)
+        max_output_tokens = self.config.get("max_output_tokens")
 
         # Initialize LLMs with 3-tier temperature system:
         #   - retrieval_llm: Analysts (data fetching) - low temp for stable input
@@ -101,23 +102,29 @@ class TradingAgentsGraph:
                 "openrouter": "https://openrouter.ai/api/v1",
             }[provider]
             base_url = ensure_v1_suffix(backend_url, default_url)
+            llm_kwargs = {}
+            if isinstance(max_output_tokens, int) and max_output_tokens > 0:
+                llm_kwargs["max_tokens"] = max_output_tokens
             self.retrieval_llm = ChatOpenAI(
                 model=self.config["quick_think_llm"],
                 base_url=base_url,
                 api_key=api_key,
                 temperature=retrieval_temp,
+                **llm_kwargs,
             )
             self.exploration_llm = ChatOpenAI(
                 model=self.config["quick_think_llm"],
                 base_url=base_url,
                 api_key=api_key,
                 temperature=exploration_temp,
+                **llm_kwargs,
             )
             self.decision_llm = ChatOpenAI(
                 model=self.config["deep_think_llm"],
                 base_url=base_url,
                 api_key=api_key,
                 temperature=decision_temp,
+                **llm_kwargs,
             )
         elif provider == "deepseek":
             # DeepSeek follows the OpenAI-compatible API surface
@@ -126,56 +133,74 @@ class TradingAgentsGraph:
                 backend_url if backend_url and "deepseek" in backend_url else None,
                 "https://api.deepseek.com/v1",
             )
+            llm_kwargs = {}
+            if isinstance(max_output_tokens, int) and max_output_tokens > 0:
+                llm_kwargs["max_tokens"] = max_output_tokens
             self.retrieval_llm = ChatOpenAI(
                 model=self.config["quick_think_llm"],
                 base_url=deepseek_url,
                 api_key=api_key,
                 temperature=retrieval_temp,
+                **llm_kwargs,
             )
             self.exploration_llm = ChatOpenAI(
                 model=self.config["quick_think_llm"],
                 base_url=deepseek_url,
                 api_key=api_key,
                 temperature=exploration_temp,
+                **llm_kwargs,
             )
             self.decision_llm = ChatOpenAI(
                 model=self.config["deep_think_llm"],
                 base_url=deepseek_url,
                 api_key=api_key,
                 temperature=decision_temp,
+                **llm_kwargs,
             )
         elif provider == "anthropic":
+            llm_kwargs = {}
+            if isinstance(max_output_tokens, int) and max_output_tokens > 0:
+                llm_kwargs["max_tokens"] = max_output_tokens
             self.retrieval_llm = ChatAnthropic(
                 model=self.config["quick_think_llm"],
                 base_url=backend_url,
                 temperature=retrieval_temp,
+                **llm_kwargs,
             )
             self.exploration_llm = ChatAnthropic(
                 model=self.config["quick_think_llm"],
                 base_url=backend_url,
                 temperature=exploration_temp,
+                **llm_kwargs,
             )
             self.decision_llm = ChatAnthropic(
                 model=self.config["deep_think_llm"],
                 base_url=backend_url,
                 temperature=decision_temp,
+                **llm_kwargs,
             )
         elif provider in ("google", "gemini"):
             gemini_api_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+            llm_kwargs = {}
+            if isinstance(max_output_tokens, int) and max_output_tokens > 0:
+                llm_kwargs["max_output_tokens"] = max_output_tokens
             self.retrieval_llm = ChatGoogleGenerativeAI(
                 model=self.config["quick_think_llm"],
                 api_key=gemini_api_key,
                 temperature=retrieval_temp,
+                **llm_kwargs,
             )
             self.exploration_llm = ChatGoogleGenerativeAI(
                 model=self.config["quick_think_llm"],
                 api_key=gemini_api_key,
                 temperature=exploration_temp,
+                **llm_kwargs,
             )
             self.decision_llm = ChatGoogleGenerativeAI(
                 model=self.config["deep_think_llm"],
                 api_key=gemini_api_key,
                 temperature=decision_temp,
+                **llm_kwargs,
             )
         else:
             raise ValueError(f"Unsupported LLM provider: {self.config['llm_provider']}")
