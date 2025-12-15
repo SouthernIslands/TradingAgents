@@ -49,7 +49,7 @@ DEFAULT_CONFIG = {
     # - Anthropic: `max_tokens`
     # - Gemini: `max_output_tokens`
     # NOTE: This is an upper bound; providers/models will clamp or error if above their supported max output.
-    "max_output_tokens": 128_000,
+    "max_output_tokens": 256_000,
 
     # Runtime prompt/output hygiene to reduce token bloat (esp. padded markdown tables / large tool outputs).
     # Tune these if you hit quota or see "input_token_count" errors from Gemini.
@@ -57,15 +57,16 @@ DEFAULT_CONFIG = {
         # Conservative heuristic for estimating tokens from characters (lower => more conservative).
         "chars_per_token_estimate": 2.5,
         # Per-message caps (tool outputs are usually the biggest offenders).
-        "max_tool_output_chars": 50_000,
-        "max_message_chars": 120_000,
+        # NOTE: Tuned higher for large-context models (e.g., Gemini Pro) to reduce unnecessary truncation.
+        "max_tool_output_chars": 250_000,
+        "max_message_chars": 250_000,
         # Optional global caps per request (set smaller to reduce per-call token usage).
         # "max_input_chars": 200_000,
         # "max_input_tokens_estimate": 50_000,
         # Post-processing of model outputs before storing/propagating through the graph.
         # This helps when models emit huge padded markdown tables.
         # "max_output_chars": 80_000,
-        "compact_markdown_tables": True,
+        "compact_markdown_tables": False,
         "warn_on_input_truncation": True,
         "warn_on_output_truncation": True,
     },
@@ -168,6 +169,37 @@ DEFAULT_CONFIG = {
     "max_debate_rounds": 1,
     "max_risk_discuss_rounds": 1,
     "max_recur_limit": 100,
+
+    # ===========================================================================
+    # GOOGLE SEARCH GROUNDING (Gemini Only)
+    # ===========================================================================
+    # When enabled and using Gemini provider, the tool vendors for get_news and
+    # get_global_news will automatically be set to "gemini", which uses Gemini
+    # with Google Search grounding for real-time web search.
+    # This is analogous to OpenAI's web_search_preview for news tools.
+    # ---------------------------------------------------------------------------
+    "enable_google_search_grounding": True,  # Auto-select gemini vendor for news tools
+    "google_search_llm": "gemini-3-pro-preview",  # Model for Google Search (used by get_*_gemini functions)
+    "google_search_temperature": 0.1,        # Temperature for Google Search calls
+
+    # ===========================================================================
+    # TOOL VENDOR SAFETY CONTROLS
+    # ===========================================================================
+    # - When llm_provider is "gemini"/"google", OpenAI tool vendors are disabled by default.
+    # - Set allow_openai_vendor=True to permit OpenAI-backed tool vendors.
+    # - Use disabled_vendors to explicitly block any vendors (e.g., ["openai"]).
+    # ---------------------------------------------------------------------------
+    "allow_openai_vendor": None,
+    "disabled_vendors": [],
+
+    # ===========================================================================
+    # DEBUG LOGGING
+    # ===========================================================================
+    # When enabled, logs all LLM inputs and outputs to llm_calls.log for debugging.
+    # The log file is created in the results directory (set by cli.main or batch_runner).
+    # ---------------------------------------------------------------------------
+    "debug_llm_logging": False,              # Set to True to enable LLM call logging
+    "debug_llm_log_dir": None,               # Log directory (set at runtime by CLI)
 
     # ===========================================================================
     # DATA VENDOR CONFIGURATION

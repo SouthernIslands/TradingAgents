@@ -1,4 +1,5 @@
 import os
+import time
 from openai import OpenAI
 from .config import get_config
 
@@ -70,7 +71,20 @@ def _extract_completion_text(completion):
         return str(completion)
 
 
-def _run_prompt(prompt: str):
+def _try_log_llm_call(*args, **kwargs) -> None:
+    try:
+        from tradingagents.agents.utils.agent_utils import _log_llm_call
+    except Exception:
+        return
+
+    try:
+        _log_llm_call(*args, **kwargs)
+    except Exception:
+        # Never let debug logging break data retrieval.
+        return
+
+
+def _run_prompt(prompt: str, *, log_caller: str = "openai_web_search"):
     """Run a prompt using the configured provider, abstracting endpoint differences."""
     config = get_config()
     client, use_responses_api = _build_client(config)
@@ -79,41 +93,67 @@ def _run_prompt(prompt: str):
     temperature = config.get("retrieval_temperature", 0.1)
     max_output_tokens = config.get("max_output_tokens", 4096)
 
-    if use_responses_api:
-        response = client.responses.create(
-            model=model_name,
-            input=[
-                {
-                    "role": "system",
-                    "content": [{"type": "input_text", "text": prompt}],
-                }
-            ],
-            text={"format": {"type": "text"}},
-            reasoning={},
-            tools=[
-                {
-                    "type": "web_search_preview",
-                    "user_location": {"type": "approximate"},
-                    "search_context_size": "low",
-                }
-            ],
-            temperature=temperature,
-            max_output_tokens=max_output_tokens,
-            top_p=1,
-            store=True,
+    _try_log_llm_call(
+        "INPUT",
+        prompt,
+        log_caller,
+        model_id=model_name,
+        provider="openai",
+        vendor="openai",
+    )
+
+    start_time = time.time()
+    output_text = None
+
+    try:
+        if use_responses_api:
+            response = client.responses.create(
+                model=model_name,
+                input=[
+                    {
+                        "role": "system",
+                        "content": [{"type": "input_text", "text": prompt}],
+                    }
+                ],
+                text={"format": {"type": "text"}},
+                reasoning={},
+                tools=[
+                    {
+                        "type": "web_search_preview",
+                        "user_location": {"type": "approximate"},
+                        "search_context_size": "low",
+                    }
+                ],
+                temperature=temperature,
+                max_output_tokens=max_output_tokens,
+                top_p=1,
+                store=True,
+            )
+            output_text = _extract_responses_text(response)
+            return output_text
+
+        completion_kwargs = {
+            "model": model_name,
+            "messages": [{"role": "system", "content": prompt}],
+            "temperature": temperature,
+            "max_tokens": max_output_tokens,
+            "top_p": 1,
+        }
+
+        completion = client.chat.completions.create(**completion_kwargs)
+        output_text = _extract_completion_text(completion)
+        return output_text
+    finally:
+        elapsed_time = time.time() - start_time
+        _try_log_llm_call(
+            "OUTPUT",
+            output_text if output_text is not None else "(no output)",
+            log_caller,
+            elapsed_time=elapsed_time,
+            model_id=model_name,
+            provider="openai",
+            vendor="openai",
         )
-        return _extract_responses_text(response)
-
-    completion_kwargs = {
-        "model": model_name,
-        "messages": [{"role": "system", "content": prompt}],
-        "temperature": temperature,
-        "max_tokens": max_output_tokens,
-        "top_p": 1,
-    }
-
-    completion = client.chat.completions.create(**completion_kwargs)
-    return _extract_completion_text(completion)
 
 
 def get_stock_news_openai(query, start_date, end_date):
@@ -121,7 +161,7 @@ def get_stock_news_openai(query, start_date, end_date):
         f"Can you search Social Media for {query} from {start_date} to {end_date}? "
         "Make sure you only get the data posted during that period."
     )
-    return _run_prompt(prompt)
+    return _run_prompt(prompt, log_caller="tool:get_news vendor=openai")
 
 
 def get_global_news_openai(curr_date, look_back_days=7, limit=20):
@@ -130,7 +170,7 @@ def get_global_news_openai(curr_date, look_back_days=7, limit=20):
         f"to {curr_date} that would be informative for trading purposes? "
         f"Make sure you only get the data posted during that period. Limit the results to {limit} articles."
     )
-    result = _run_prompt(prompt)
+    result = _run_prompt(prompt, log_caller="tool:get_global_news vendor=openai")
     snippet = result[:200].replace("\n", " ") if isinstance(result, str) else str(result)[:200]
     length = len(result) if hasattr(result, "__len__") else "unknown"
     print(f"DEBUG: OpenAI global news result length={length} | preview='{snippet}...'")
@@ -143,4 +183,4 @@ def get_fundamentals_openai(ticker, curr_date):
         f"to the month of {curr_date}. Make sure you only get the data posted during that period. "
         "List as a table, with PE/PS/Cash flow/ etc"
     )
-    return _run_prompt(prompt)
+    return _run_prompt(prompt, log_caller="tool:get_fundamentals vendor=openai")

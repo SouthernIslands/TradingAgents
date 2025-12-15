@@ -754,11 +754,6 @@ def run_analysis():
     config["backend_url"] = selections["backend_url"]
     config["llm_provider"] = selections["llm_provider"].lower()
 
-    # Initialize the graph
-    graph = TradingAgentsGraph(
-        [analyst.value for analyst in selections["analysts"]], config=config, debug=True
-    )
-
     # Create result directory
     results_dir = Path(config["results_dir"]) / selections["ticker"] / selections["analysis_date"]
     results_dir.mkdir(parents=True, exist_ok=True)
@@ -766,6 +761,15 @@ def run_analysis():
     report_dir.mkdir(parents=True, exist_ok=True)
     log_file = results_dir / "message_tool.log"
     log_file.touch(exist_ok=True)
+
+    # Enable debug LLM logging
+    config["debug_llm_logging"] = True
+    config["debug_llm_log_dir"] = str(results_dir)
+
+    # Initialize the graph
+    graph = TradingAgentsGraph(
+        [analyst.value for analyst in selections["analysts"]], config=config, debug=True
+    )
 
     def save_message_decorator(obj, func_name):
         func = getattr(obj, func_name)

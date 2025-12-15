@@ -32,7 +32,7 @@ def get_global_news(
     Args:
         curr_date (str): Current date in yyyy-mm-dd format
         look_back_days (int): Number of days to look back (default 7)
-        limit (int): Maximum number of articles to return (default 5)
+        limit (int): Maximum number of articles to return (default 20)
     Returns:
         str: A formatted string containing global news data
     """

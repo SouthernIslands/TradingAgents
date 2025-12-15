@@ -129,6 +129,10 @@ def run_single_analysis(
     log_file = run_dir / "run.log"
     logger = setup_worker_logger(run_id, log_file)
 
+    # Enable LLM call logging (same as cli/main.py)
+    config["debug_llm_logging"] = True
+    config["debug_llm_log_dir"] = str(run_dir)
+
     # Emit message_tool.log transcript (same format as cli.main)
     message_log_file = run_dir / "message_tool.log"
     message_log_file.write_text("", encoding="utf-8")
@@ -742,6 +746,7 @@ def main():
     console.print("[dim]Detailed logs for each run are saved in:[/dim]")
     console.print(f"[dim]  {output_dir}/{{run_id}}/run.log[/dim]")
     console.print(f"[dim]  {output_dir}/{{run_id}}/message_tool.log[/dim]")
+    console.print(f"[dim]  {output_dir}/{{run_id}}/llm_calls.log[/dim]")
 
 
 if __name__ == "__main__":

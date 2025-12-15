@@ -7,9 +7,130 @@ from tenacity import (
 )
 import time
 import re
+import os
+import datetime
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple, Union
 
 from tradingagents.dataflows.config import get_config
+
+
+def _log_llm_call(
+    direction: str,
+    data: Any,
+    caller: str = "",
+    elapsed_time: float = None,
+    model_id: str = None,
+    provider: str = None,
+    vendor: str = None,
+) -> None:
+    """
+    Log LLM input/output to llm_calls.log for debugging.
+
+    Args:
+        direction: "INPUT" or "OUTPUT"
+        data: The input messages/prompt or output result
+        caller: Optional identifier for which function made the call
+        elapsed_time: Optional elapsed time in seconds (for OUTPUT only)
+        model_id: Optional model identifier
+        provider: Optional provider identifier (e.g., openai, gemini, openrouter)
+        vendor: Optional tool/vendor identifier (e.g., gemini, openai)
+    """
+    cfg = get_config()
+    if not cfg.get("debug_llm_logging", False):
+        return
+
+    log_dir = cfg.get("debug_llm_log_dir")
+    if not log_dir:
+        return
+
+    try:
+        os.makedirs(log_dir, exist_ok=True)
+        log_file = os.path.join(log_dir, "llm_calls.log")
+        timestamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")[:-3]
+
+        # Format the data for logging
+        if direction == "INPUT":
+            # Handle different input types
+            if isinstance(data, str):
+                content = f"[String prompt]\n{data}"
+            elif isinstance(data, (list, tuple)):
+                content = f"[Messages ({len(data)} items)]\n"
+                for i, msg in enumerate(data):
+                    role = _extract_message_role(msg) or "unknown"
+                    msg_content = _extract_message_content(msg)
+                    if isinstance(msg_content, str):
+                        # Truncate long messages for readability
+                        preview = msg_content[:500] + "..." if len(msg_content) > 500 else msg_content
+                    else:
+                        preview = str(msg_content)[:500]
+                    content += f"  [{i}] {role}: {preview}\n"
+            else:
+                content = f"[Unknown type: {type(data).__name__}]\n{str(data)[:1000]}"
+        else:  # OUTPUT
+            if isinstance(data, str):
+                preview = data[:2000] + "..." if len(data) > 2000 else data
+                content = f"[Response content ({len(data)} chars)]\n{preview}"
+            else:
+                # Extract content from result
+                result_content = getattr(data, "content", None)
+                if isinstance(result_content, str):
+                    preview = result_content[:2000] + "..." if len(result_content) > 2000 else result_content
+                    content = f"[Response content ({len(result_content)} chars)]\n{preview}"
+                else:
+                    content = f"[Response]\n{str(data)[:2000]}"
+
+            # Include tool calls if present
+            tool_calls = getattr(data, "tool_calls", None)
+            if tool_calls:
+                content += f"\n[Tool calls: {len(tool_calls)}]\n"
+                for tc in tool_calls:
+                    if isinstance(tc, dict):
+                        content += f"  - {tc.get('name', 'unknown')}: {str(tc.get('args', {}))[:200]}\n"
+                    else:
+                        content += f"  - {getattr(tc, 'name', 'unknown')}: {str(getattr(tc, 'args', {}))[:200]}\n"
+
+        # Write to log file
+        separator = "=" * 80
+        provider = provider or cfg.get("llm_provider")
+        with open(log_file, "a", encoding="utf-8") as f:
+            f.write(f"\n{separator}\n")
+            f.write(f"[{timestamp}] LLM {direction}")
+            if caller:
+                f.write(f" ({caller})")
+            if provider:
+                f.write(f" | Provider: {provider}")
+            if vendor:
+                f.write(f" | Vendor: {vendor}")
+            if model_id:
+                f.write(f" | Model: {model_id}")
+            if elapsed_time is not None:
+                f.write(f" | Duration: {elapsed_time:.2f}s")
+            f.write(f"\n{separator}\n")
+            f.write(content)
+            f.write("\n")
+    except Exception as e:
+        # Don't let logging errors break the main flow
+        print(f"DEBUG: Failed to log LLM call: {e}")
+
+
+def _get_model_id(llm_or_chain: Any) -> Optional[str]:
+    """Extract model ID from LLM or chain object."""
+    # Try direct LLM attributes
+    for attr in ["model_name", "model", "model_id"]:
+        model = getattr(llm_or_chain, attr, None)
+        if model and isinstance(model, str):
+            return model
+
+    # Try to get LLM from chain (e.g., prompt | llm)
+    if hasattr(llm_or_chain, "last"):
+        return _get_model_id(llm_or_chain.last)
+    if hasattr(llm_or_chain, "middle") and llm_or_chain.middle:
+        for step in reversed(llm_or_chain.middle):
+            model = _get_model_id(step)
+            if model:
+                return model
+
+    return None
 
 
 _CODE_FENCE_RE = re.compile(r"^\s*```")
@@ -447,8 +568,13 @@ def invoke_llm_with_retry(llm, prompt_or_messages):
         The LLM response
     """
     sanitized = _sanitize_prompt_or_messages(prompt_or_messages)
+    model_id = _get_model_id(llm)
+    _log_llm_call("INPUT", sanitized, "invoke_llm_with_retry", model_id=model_id)
+    start_time = time.time()
     result = llm.invoke(sanitized)
+    elapsed_time = time.time() - start_time
     result = _postprocess_llm_result(result)
+    _log_llm_call("OUTPUT", result, "invoke_llm_with_retry", elapsed_time, model_id)
     _warn_if_likely_truncated(result)
     return result
 
@@ -474,8 +600,13 @@ def invoke_chain_with_retry(chain, input_data):
         The chain response
     """
     sanitized = _sanitize_prompt_or_messages(input_data)
+    model_id = _get_model_id(chain)
+    _log_llm_call("INPUT", sanitized, "invoke_chain_with_retry", model_id=model_id)
+    start_time = time.time()
     result = chain.invoke(sanitized)
+    elapsed_time = time.time() - start_time
     result = _postprocess_llm_result(result)
+    _log_llm_call("OUTPUT", result, "invoke_chain_with_retry", elapsed_time, model_id)
     _warn_if_likely_truncated(result)
     return result
 

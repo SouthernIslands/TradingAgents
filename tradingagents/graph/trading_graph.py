@@ -223,9 +223,9 @@ class TradingAgentsGraph:
         # Initialize components
         self.conditional_logic = ConditionalLogic()
         self.graph_setup = GraphSetup(
-            self.retrieval_llm,      # Tier 1: Analysts
-            self.exploration_llm,    # Tier 2: Bull/Bear/Debators/Trader
-            self.decision_llm,       # Tier 3: Research Manager/Risk Judge
+            self.retrieval_llm,              # Tier 1: Analysts
+            self.exploration_llm,            # Tier 2: Bull/Bear/Debators/Trader
+            self.decision_llm,               # Tier 3: Research Manager/Risk Judge
             self.tool_nodes,
             self.bull_memory,
             self.bear_memory,

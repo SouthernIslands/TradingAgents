@@ -1,9 +1,9 @@
-from typing import Annotated
+from typing import Annotated, Any, Dict, Set
 
 # Import from vendor-specific modules
 from .local import get_YFin_data, get_finnhub_news, get_finnhub_company_insider_sentiment, get_finnhub_company_insider_transactions, get_simfin_balance_sheet, get_simfin_cashflow, get_simfin_income_statements, get_reddit_global_news, get_reddit_company_news
 from .y_finance import get_YFin_data_online, get_stock_stats_indicators_window, get_balance_sheet as get_yfinance_balance_sheet, get_cashflow as get_yfinance_cashflow, get_income_statement as get_yfinance_income_statement, get_insider_transactions as get_yfinance_insider_transactions
-from .google import get_google_news
+from .google import get_google_news, get_stock_news_gemini, get_global_news_gemini, get_fundamentals_gemini
 from .openai import get_stock_news_openai, get_global_news_openai, get_fundamentals_openai
 from .alpha_vantage import (
     get_stock as get_alpha_vantage_stock,
@@ -58,6 +58,7 @@ VENDOR_LIST = [
     "local",
     "yfinance",
     "openai",
+    "gemini",
     "google"
 ]
 
@@ -78,6 +79,7 @@ VENDOR_METHODS = {
     # fundamental_data
     "get_fundamentals": {
         "alpha_vantage": get_alpha_vantage_fundamentals,
+        "gemini": get_fundamentals_gemini,
         "openai": get_fundamentals_openai,
     },
     "get_balance_sheet": {
@@ -98,11 +100,13 @@ VENDOR_METHODS = {
     # news_data
     "get_news": {
         "alpha_vantage": get_alpha_vantage_news,
+        "gemini": get_stock_news_gemini,
         "openai": get_stock_news_openai,
         "google": get_google_news,
         "local": [get_finnhub_news, get_reddit_company_news, get_google_news],
     },
     "get_global_news": {
+        "gemini": get_global_news_gemini,
         "openai": get_global_news_openai,
         "local": get_reddit_global_news
     },
@@ -123,11 +127,38 @@ def get_category_for_method(method: str) -> str:
             return category
     raise ValueError(f"Method '{method}' not found in any category")
 
+def _get_provider(config: Dict[str, Any]) -> str:
+    provider = str(config.get("llm_provider", "")).lower()
+    return "gemini" if provider == "google" else provider
+
+def _get_disabled_vendors(config: Dict[str, Any]) -> Set[str]:
+    disabled: Set[str] = set()
+    raw_disabled = config.get("disabled_vendors")
+    if isinstance(raw_disabled, (list, tuple, set)):
+        disabled.update(str(v).strip().lower() for v in raw_disabled if v)
+
+    allow_openai_vendor = config.get("allow_openai_vendor", None)
+    if isinstance(allow_openai_vendor, bool):
+        if not allow_openai_vendor:
+            disabled.add("openai")
+    else:
+        # Default behavior: when using Gemini/Google, avoid accidentally calling OpenAI tool vendors.
+        if _get_provider(config) == "gemini":
+            disabled.add("openai")
+
+    return disabled
+
 def get_vendor(category: str, method: str = None) -> str:
     """Get the configured vendor for a data category or specific tool method.
     Tool-level configuration takes precedence over category-level.
     """
     config = get_config()
+
+    # Optional auto-selection: when using Gemini and Google Search grounding is enabled,
+    # force Gemini-backed vendors for news tools (overriding tool/category vendor config).
+    if method in {"get_news", "get_global_news"}:
+        if _get_provider(config) == "gemini" and bool(config.get("enable_google_search_grounding", False)):
+            return "gemini"
 
     # Check tool-level configuration first (if method provided)
     if method:
@@ -143,14 +174,21 @@ def route_to_vendor(method: str, *args, **kwargs):
     category = get_category_for_method(method)
     vendor_config = get_vendor(category, method)
 
+    cfg = get_config()
+    disabled_vendors = _get_disabled_vendors(cfg)
+
     # Handle comma-separated vendors
-    primary_vendors = [v.strip() for v in vendor_config.split(',')]
+    primary_vendors = [v.strip() for v in vendor_config.split(',') if v.strip()]
+    if disabled_vendors:
+        primary_vendors = [v for v in primary_vendors if v.lower() not in disabled_vendors]
 
     if method not in VENDOR_METHODS:
         raise ValueError(f"Method '{method}' not supported")
 
     # Get all available vendors for this method for fallback
-    all_available_vendors = list(VENDOR_METHODS[method].keys())
+    all_available_vendors = [
+        v for v in VENDOR_METHODS[method].keys() if v.lower() not in disabled_vendors
+    ]
     
     # Create fallback vendor list: primary vendors first, then remaining vendors as fallbacks
     fallback_vendors = primary_vendors.copy()
