@@ -87,6 +87,9 @@ class TradingAgentsGraph:
         exploration_temp = self.config.get("exploration_temperature", 0.5)
         decision_temp = self.config.get("decision_temperature", 0.0)
         max_output_tokens = self.config.get("max_output_tokens")
+        quick_model = self.config["quick_think_llm"]
+        exploration_model = self.config.get("exploration_think_llm") or quick_model
+        deep_model = self.config["deep_think_llm"]
 
         # Initialize LLMs with 3-tier temperature system:
         #   - retrieval_llm: Analysts (data fetching) - low temp for stable input
@@ -106,21 +109,21 @@ class TradingAgentsGraph:
             if isinstance(max_output_tokens, int) and max_output_tokens > 0:
                 llm_kwargs["max_tokens"] = max_output_tokens
             self.retrieval_llm = ChatOpenAI(
-                model=self.config["quick_think_llm"],
+                model=quick_model,
                 base_url=base_url,
                 api_key=api_key,
                 temperature=retrieval_temp,
                 **llm_kwargs,
             )
             self.exploration_llm = ChatOpenAI(
-                model=self.config["quick_think_llm"],
+                model=exploration_model,
                 base_url=base_url,
                 api_key=api_key,
                 temperature=exploration_temp,
                 **llm_kwargs,
             )
             self.decision_llm = ChatOpenAI(
-                model=self.config["deep_think_llm"],
+                model=deep_model,
                 base_url=base_url,
                 api_key=api_key,
                 temperature=decision_temp,
@@ -137,21 +140,21 @@ class TradingAgentsGraph:
             if isinstance(max_output_tokens, int) and max_output_tokens > 0:
                 llm_kwargs["max_tokens"] = max_output_tokens
             self.retrieval_llm = ChatOpenAI(
-                model=self.config["quick_think_llm"],
+                model=quick_model,
                 base_url=deepseek_url,
                 api_key=api_key,
                 temperature=retrieval_temp,
                 **llm_kwargs,
             )
             self.exploration_llm = ChatOpenAI(
-                model=self.config["quick_think_llm"],
+                model=exploration_model,
                 base_url=deepseek_url,
                 api_key=api_key,
                 temperature=exploration_temp,
                 **llm_kwargs,
             )
             self.decision_llm = ChatOpenAI(
-                model=self.config["deep_think_llm"],
+                model=deep_model,
                 base_url=deepseek_url,
                 api_key=api_key,
                 temperature=decision_temp,
@@ -162,19 +165,19 @@ class TradingAgentsGraph:
             if isinstance(max_output_tokens, int) and max_output_tokens > 0:
                 llm_kwargs["max_tokens"] = max_output_tokens
             self.retrieval_llm = ChatAnthropic(
-                model=self.config["quick_think_llm"],
+                model=quick_model,
                 base_url=backend_url,
                 temperature=retrieval_temp,
                 **llm_kwargs,
             )
             self.exploration_llm = ChatAnthropic(
-                model=self.config["quick_think_llm"],
+                model=exploration_model,
                 base_url=backend_url,
                 temperature=exploration_temp,
                 **llm_kwargs,
             )
             self.decision_llm = ChatAnthropic(
-                model=self.config["deep_think_llm"],
+                model=deep_model,
                 base_url=backend_url,
                 temperature=decision_temp,
                 **llm_kwargs,
@@ -185,19 +188,19 @@ class TradingAgentsGraph:
             if isinstance(max_output_tokens, int) and max_output_tokens > 0:
                 llm_kwargs["max_output_tokens"] = max_output_tokens
             self.retrieval_llm = ChatGoogleGenerativeAI(
-                model=self.config["quick_think_llm"],
+                model=quick_model,
                 api_key=gemini_api_key,
                 temperature=retrieval_temp,
                 **llm_kwargs,
             )
             self.exploration_llm = ChatGoogleGenerativeAI(
-                model=self.config["quick_think_llm"],
+                model=exploration_model,
                 api_key=gemini_api_key,
                 temperature=exploration_temp,
                 **llm_kwargs,
             )
             self.decision_llm = ChatGoogleGenerativeAI(
-                model=self.config["deep_think_llm"],
+                model=deep_model,
                 api_key=gemini_api_key,
                 temperature=decision_temp,
                 **llm_kwargs,

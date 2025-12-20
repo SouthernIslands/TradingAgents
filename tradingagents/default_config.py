@@ -41,6 +41,9 @@ DEFAULT_CONFIG = {
     "llm_provider": "openai",
     "deep_think_llm": "o4-mini",        # $1.10/$4.40/M - Compact reasoning (200K ctx)
     "quick_think_llm": "gpt-5-mini",    # $0.25/$2.00/M - Successor to gpt-4o-mini
+    # Optional: use a stronger model for debate/trading (Tier 2) without upgrading analyst retrieval (Tier 1).
+    # If unset/None, the exploration layer defaults to `quick_think_llm`.
+    "exploration_think_llm": None,
     "news_llm": "gpt-5.2",              # Force OpenAI model for web search
     "backend_url": "https://api.openai.com/v1",
 
@@ -160,7 +163,7 @@ DEFAULT_CONFIG = {
     #   - decision_temperature: Research Manager/Risk Judge (low = reproducible)
     # ---------------------------------------------------------------------------
     "retrieval_temperature": 0.1,    # Tier 1: Data retrieval (0.1 for reproducibility)
-    "exploration_temperature": 0.5,  # Tier 2: Opinion generation
+    "exploration_temperature": 0.3,  # Tier 2: Opinion generation
     "decision_temperature": 0.0,     # Tier 3: Final decisions (0 for reproducibility)
 
     # ===========================================================================

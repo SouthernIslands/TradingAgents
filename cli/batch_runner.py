@@ -14,7 +14,7 @@ Usage:
 
     # Full configuration
     python -m cli.batch_runner --ticker AAPL --date 2025-12-12 --runs 3 \
-        --provider deepseek --quick-model deepseek-chat --deep-model deepseek-reasoner \
+        --provider deepseek --quick-model deepseek-chat --deep-model deepseek-reasoner --exploration-model deepseek-reasoner \
         --depth 3 --parallel
 
     # Using config file
@@ -163,6 +163,7 @@ def run_single_analysis(
     logger.info(f"Starting analysis: {ticker} @ {date}")
     logger.info(f"Provider: {config.get('llm_provider')}")
     logger.info(f"Quick Model: {config.get('quick_think_llm')}")
+    logger.info(f"Exploration Model: {config.get('exploration_think_llm') or config.get('quick_think_llm')}")
     logger.info(f"Deep Model: {config.get('deep_think_llm')}")
     logger.info(f"Temperatures: retrieval={config.get('retrieval_temperature')}, "
                 f"exploration={config.get('exploration_temperature')}, "
@@ -282,6 +283,7 @@ def run_single_analysis(
             "config": {
                 "provider": config.get("llm_provider"),
                 "quick_model": config.get("quick_think_llm"),
+                "exploration_model": config.get("exploration_think_llm") or config.get("quick_think_llm"),
                 "deep_model": config.get("deep_think_llm"),
                 "retrieval_temp": config.get("retrieval_temperature"),
                 "exploration_temp": config.get("exploration_temperature"),
@@ -553,6 +555,7 @@ def generate_summary(results: List[Dict[str, Any]], output_dir: Path) -> str:
             "",
             f"- Provider: {cfg.get('provider')}",
             f"- Quick Model: {cfg.get('quick_model')}",
+            f"- Exploration Model: {cfg.get('exploration_model')}",
             f"- Deep Model: {cfg.get('deep_model')}",
             f"- Retrieval Temperature: {cfg.get('retrieval_temp')}",
             f"- Exploration Temperature: {cfg.get('exploration_temp')}",
@@ -592,6 +595,7 @@ def main():
     parser.add_argument("--provider", type=str, choices=list(PROVIDER_URLS.keys()),
                         help="LLM provider")
     parser.add_argument("--quick-model", type=str, help="Quick thinking model")
+    parser.add_argument("--exploration-model", type=str, help="Exploration (debate/trader) model; defaults to quick model")
     parser.add_argument("--deep-model", type=str, help="Deep thinking model")
 
     # Analysis options
@@ -640,6 +644,11 @@ def main():
 
     defaults = DEFAULT_MODELS.get(provider, DEFAULT_MODELS["openai"])
     config["quick_think_llm"] = args.quick_model or file_config.get("quick_model") or defaults["quick"]
+    config["exploration_think_llm"] = (
+        args.exploration_model
+        or file_config.get("exploration_model")
+        or config.get("exploration_think_llm")
+    )
     config["deep_think_llm"] = args.deep_model or file_config.get("deep_model") or defaults["deep"]
 
     config["max_debate_rounds"] = args.depth
@@ -700,6 +709,7 @@ def main():
     config_table.add_row("Mode", "[yellow]Parallel[/yellow]" if args.parallel else "[green]Sequential[/green]")
     config_table.add_row("Provider", provider)
     config_table.add_row("Quick Model", config['quick_think_llm'])
+    config_table.add_row("Exploration Model", config.get("exploration_think_llm") or config["quick_think_llm"])
     config_table.add_row("Deep Model", config['deep_think_llm'])
     config_table.add_row("Temperatures", f"retrieval={config['retrieval_temperature']}, "
                          f"exploration={config['exploration_temperature']}, "
