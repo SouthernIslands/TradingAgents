@@ -44,10 +44,7 @@ Usage:
 
 import argparse
 import datetime
-import json
-import os
 import sys
-from pathlib import Path
 
 from dotenv import load_dotenv
 load_dotenv()
@@ -61,16 +58,16 @@ console = Console()
 
 # Tool to vendor mapping
 TOOL_VENDORS = {
-    "fundamentals": ["alpha_vantage", "gemini", "openai"],
-    "news": ["alpha_vantage", "gemini", "openai", "google", "local"],
-    "global_news": ["gemini", "openai", "local"],
-    "stock": ["yfinance", "alpha_vantage", "local"],
-    "indicators": ["yfinance", "alpha_vantage"],
-    "balance_sheet": ["alpha_vantage", "yfinance", "local"],
-    "cashflow": ["alpha_vantage", "yfinance", "local"],
-    "income_statement": ["alpha_vantage", "yfinance", "local"],
-    "insider_sentiment": ["local"],
-    "insider_transactions": ["alpha_vantage", "yfinance", "local"],
+    "fundamentals": ["finnhub", "alpha_vantage", "gemini", "openai"],
+    "news": ["finnhub", "alpha_vantage", "gemini", "openai", "google", "local"],
+    "global_news": ["finnhub", "gemini", "openai", "local"],
+    "stock": ["yfinance", "finnhub", "alpha_vantage", "local"],
+    "indicators": ["yfinance", "finnhub", "alpha_vantage"],
+    "balance_sheet": ["finnhub", "alpha_vantage", "yfinance", "local"],
+    "cashflow": ["finnhub", "alpha_vantage", "yfinance", "local"],
+    "income_statement": ["finnhub", "alpha_vantage", "yfinance", "local"],
+    "insider_sentiment": ["finnhub", "local"],
+    "insider_transactions": ["finnhub", "alpha_vantage", "yfinance", "local"],
 }
 
 AVAILABLE_INDICATORS = [
@@ -86,80 +83,101 @@ def get_default_dates():
     start_date = end_date - datetime.timedelta(days=30)
     return start_date.strftime("%Y-%m-%d"), end_date.strftime("%Y-%m-%d")
 
+def _days_between(start_date: str, end_date: str) -> int:
+    start_dt = datetime.datetime.strptime(start_date, "%Y-%m-%d")
+    end_dt = datetime.datetime.strptime(end_date, "%Y-%m-%d")
+    return max((end_dt - start_dt).days, 0)
 
-def call_fundamentals(ticker: str, vendor: str, curr_date: str, config: dict) -> str:
+
+def call_fundamentals(ticker: str, vendor: str, curr_date: str) -> str:
     """Call fundamentals tool for a specific vendor."""
-    if vendor == "alpha_vantage":
+    if vendor == "finnhub":
+        from tradingagents.dataflows.finnhub import get_fundamentals
+        return get_fundamentals(ticker, curr_date)
+    elif vendor == "alpha_vantage":
         from tradingagents.dataflows.alpha_vantage_fundamentals import get_fundamentals
         return get_fundamentals(ticker, curr_date)
     elif vendor == "gemini":
         from tradingagents.dataflows.google import get_fundamentals_gemini
-        return get_fundamentals_gemini(ticker, curr_date, config)
+        return get_fundamentals_gemini(ticker, curr_date)
     elif vendor == "openai":
         from tradingagents.dataflows.openai import get_fundamentals_openai
-        return get_fundamentals_openai(ticker, curr_date, config)
+        return get_fundamentals_openai(ticker, curr_date)
     else:
         raise ValueError(f"Unknown vendor for fundamentals: {vendor}")
 
 
-def call_news(ticker: str, vendor: str, start_date: str, end_date: str, config: dict) -> str:
+def call_news(ticker: str, vendor: str, start_date: str, end_date: str) -> str:
     """Call news tool for a specific vendor."""
-    if vendor == "alpha_vantage":
+    if vendor == "finnhub":
+        from tradingagents.dataflows.finnhub import get_news
+        return get_news(ticker, start_date, end_date)
+    elif vendor == "alpha_vantage":
         from tradingagents.dataflows.alpha_vantage_news import get_news
         return get_news(ticker, start_date, end_date)
     elif vendor == "gemini":
         from tradingagents.dataflows.google import get_stock_news_gemini
-        return get_stock_news_gemini(ticker, start_date, end_date, config)
+        return get_stock_news_gemini(ticker, start_date, end_date)
     elif vendor == "openai":
         from tradingagents.dataflows.openai import get_stock_news_openai
-        return get_stock_news_openai(ticker, start_date, end_date, config)
+        return get_stock_news_openai(ticker, start_date, end_date)
     elif vendor == "google":
         from tradingagents.dataflows.google import get_google_news
-        return get_google_news(ticker, start_date, end_date)
+        look_back_days = _days_between(start_date, end_date)
+        return get_google_news(ticker, end_date, look_back_days)
     elif vendor == "local":
         from tradingagents.dataflows.local import get_finnhub_news
-        return get_finnhub_news(ticker, start_date, end_date, config.get("data_dir", "."))
+        return get_finnhub_news(ticker, start_date, end_date)
     else:
         raise ValueError(f"Unknown vendor for news: {vendor}")
 
 
-def call_global_news(vendor: str, curr_date: str, look_back_days: int, limit: int, config: dict) -> str:
+def call_global_news(vendor: str, curr_date: str, look_back_days: int, limit: int) -> str:
     """Call global news tool for a specific vendor."""
-    if vendor == "gemini":
+    if vendor == "finnhub":
+        from tradingagents.dataflows.finnhub import get_global_news
+        return get_global_news(curr_date, look_back_days, limit)
+    elif vendor == "gemini":
         from tradingagents.dataflows.google import get_global_news_gemini
-        return get_global_news_gemini(curr_date, look_back_days, limit, config)
+        return get_global_news_gemini(curr_date, look_back_days, limit)
     elif vendor == "openai":
         from tradingagents.dataflows.openai import get_global_news_openai
-        return get_global_news_openai(curr_date, look_back_days, limit, config)
+        return get_global_news_openai(curr_date, look_back_days, limit)
     elif vendor == "local":
         from tradingagents.dataflows.local import get_reddit_global_news
-        return get_reddit_global_news(curr_date, config.get("data_dir", "."))
+        return get_reddit_global_news(curr_date, look_back_days, limit)
     else:
         raise ValueError(f"Unknown vendor for global_news: {vendor}")
 
 
-def call_stock(ticker: str, vendor: str, start_date: str, end_date: str, config: dict) -> str:
+def call_stock(ticker: str, vendor: str, start_date: str, end_date: str) -> str:
     """Call stock data tool for a specific vendor."""
     if vendor == "yfinance":
         from tradingagents.dataflows.y_finance import get_YFin_data_online
         df = get_YFin_data_online(ticker, start_date, end_date)
         return df.to_string() if hasattr(df, 'to_string') else str(df)
+    elif vendor == "finnhub":
+        from tradingagents.dataflows.finnhub import get_stock
+        return get_stock(ticker, start_date, end_date)
     elif vendor == "alpha_vantage":
         from tradingagents.dataflows.alpha_vantage_stock import get_stock
         return get_stock(ticker, start_date, end_date)
     elif vendor == "local":
         from tradingagents.dataflows.local import get_YFin_data
-        df = get_YFin_data(ticker, start_date, end_date, config.get("data_dir", "."))
+        df = get_YFin_data(ticker, start_date, end_date)
         return df.to_string() if hasattr(df, 'to_string') else str(df)
     else:
         raise ValueError(f"Unknown vendor for stock: {vendor}")
 
 
-def call_indicators(ticker: str, vendor: str, indicator: str, curr_date: str, look_back_days: int, config: dict) -> str:
+def call_indicators(ticker: str, vendor: str, indicator: str, curr_date: str, look_back_days: int) -> str:
     """Call indicators tool for a specific vendor."""
     if vendor == "yfinance":
         from tradingagents.dataflows.y_finance import get_stock_stats_indicators_window
         return get_stock_stats_indicators_window(ticker, indicator, curr_date, look_back_days)
+    elif vendor == "finnhub":
+        from tradingagents.dataflows.finnhub import get_indicator
+        return get_indicator(ticker, indicator, curr_date, look_back_days)
     elif vendor == "alpha_vantage":
         from tradingagents.dataflows.alpha_vantage_indicator import get_indicator
         return get_indicator(ticker, indicator, curr_date, look_back_days)
@@ -167,71 +185,86 @@ def call_indicators(ticker: str, vendor: str, indicator: str, curr_date: str, lo
         raise ValueError(f"Unknown vendor for indicators: {vendor}")
 
 
-def call_balance_sheet(ticker: str, vendor: str, freq: str, curr_date: str, config: dict) -> str:
+def call_balance_sheet(ticker: str, vendor: str, freq: str, curr_date: str) -> str:
     """Call balance sheet tool for a specific vendor."""
-    if vendor == "alpha_vantage":
+    if vendor == "finnhub":
+        from tradingagents.dataflows.finnhub import get_balance_sheet
+        return get_balance_sheet(ticker, freq, curr_date)
+    elif vendor == "alpha_vantage":
         from tradingagents.dataflows.alpha_vantage_fundamentals import get_balance_sheet
         return get_balance_sheet(ticker, freq, curr_date)
     elif vendor == "yfinance":
-        from tradingagents.dataflows.y_finance import get_yfinance_balance_sheet
-        return get_yfinance_balance_sheet(ticker, freq, curr_date)
+        from tradingagents.dataflows.y_finance import get_balance_sheet
+        return get_balance_sheet(ticker, freq, curr_date)
     elif vendor == "local":
         from tradingagents.dataflows.local import get_simfin_balance_sheet
-        return get_simfin_balance_sheet(ticker, freq, curr_date, config.get("data_dir", "."))
+        return get_simfin_balance_sheet(ticker, freq, curr_date)
     else:
         raise ValueError(f"Unknown vendor for balance_sheet: {vendor}")
 
 
-def call_cashflow(ticker: str, vendor: str, freq: str, curr_date: str, config: dict) -> str:
+def call_cashflow(ticker: str, vendor: str, freq: str, curr_date: str) -> str:
     """Call cashflow tool for a specific vendor."""
-    if vendor == "alpha_vantage":
+    if vendor == "finnhub":
+        from tradingagents.dataflows.finnhub import get_cashflow
+        return get_cashflow(ticker, freq, curr_date)
+    elif vendor == "alpha_vantage":
         from tradingagents.dataflows.alpha_vantage_fundamentals import get_cashflow
         return get_cashflow(ticker, freq, curr_date)
     elif vendor == "yfinance":
-        from tradingagents.dataflows.y_finance import get_yfinance_cashflow
-        return get_yfinance_cashflow(ticker, freq, curr_date)
+        from tradingagents.dataflows.y_finance import get_cashflow
+        return get_cashflow(ticker, freq, curr_date)
     elif vendor == "local":
         from tradingagents.dataflows.local import get_simfin_cashflow
-        return get_simfin_cashflow(ticker, freq, curr_date, config.get("data_dir", "."))
+        return get_simfin_cashflow(ticker, freq, curr_date)
     else:
         raise ValueError(f"Unknown vendor for cashflow: {vendor}")
 
 
-def call_income_statement(ticker: str, vendor: str, freq: str, curr_date: str, config: dict) -> str:
+def call_income_statement(ticker: str, vendor: str, freq: str, curr_date: str) -> str:
     """Call income statement tool for a specific vendor."""
-    if vendor == "alpha_vantage":
+    if vendor == "finnhub":
+        from tradingagents.dataflows.finnhub import get_income_statement
+        return get_income_statement(ticker, freq, curr_date)
+    elif vendor == "alpha_vantage":
         from tradingagents.dataflows.alpha_vantage_fundamentals import get_income_statement
         return get_income_statement(ticker, freq, curr_date)
     elif vendor == "yfinance":
-        from tradingagents.dataflows.y_finance import get_yfinance_income_statement
-        return get_yfinance_income_statement(ticker, freq, curr_date)
+        from tradingagents.dataflows.y_finance import get_income_statement
+        return get_income_statement(ticker, freq, curr_date)
     elif vendor == "local":
         from tradingagents.dataflows.local import get_simfin_income_statements
-        return get_simfin_income_statements(ticker, freq, curr_date, config.get("data_dir", "."))
+        return get_simfin_income_statements(ticker, freq, curr_date)
     else:
         raise ValueError(f"Unknown vendor for income_statement: {vendor}")
 
 
-def call_insider_transactions(ticker: str, vendor: str, curr_date: str, config: dict) -> str:
+def call_insider_transactions(ticker: str, vendor: str, curr_date: str) -> str:
     """Call insider transactions tool for a specific vendor."""
-    if vendor == "alpha_vantage":
-        from tradingagents.dataflows.alpha_vantage_news import get_insider_transactions
+    if vendor == "finnhub":
+        from tradingagents.dataflows.finnhub import get_insider_transactions
         return get_insider_transactions(ticker, curr_date)
+    elif vendor == "alpha_vantage":
+        from tradingagents.dataflows.alpha_vantage_news import get_insider_transactions
+        return get_insider_transactions(ticker)
     elif vendor == "yfinance":
-        from tradingagents.dataflows.y_finance import get_yfinance_insider_transactions
-        return get_yfinance_insider_transactions(ticker, curr_date)
+        from tradingagents.dataflows.y_finance import get_insider_transactions
+        return get_insider_transactions(ticker)
     elif vendor == "local":
         from tradingagents.dataflows.local import get_finnhub_company_insider_transactions
-        return get_finnhub_company_insider_transactions(ticker, curr_date, config.get("data_dir", "."))
+        return get_finnhub_company_insider_transactions(ticker, curr_date)
     else:
         raise ValueError(f"Unknown vendor for insider_transactions: {vendor}")
 
 
-def call_insider_sentiment(ticker: str, vendor: str, curr_date: str, config: dict) -> str:
+def call_insider_sentiment(ticker: str, vendor: str, curr_date: str) -> str:
     """Call insider sentiment tool for a specific vendor."""
-    if vendor == "local":
+    if vendor == "finnhub":
+        from tradingagents.dataflows.finnhub import get_insider_sentiment
+        return get_insider_sentiment(ticker, curr_date)
+    elif vendor == "local":
         from tradingagents.dataflows.local import get_finnhub_company_insider_sentiment
-        return get_finnhub_company_insider_sentiment(ticker, curr_date, config.get("data_dir", "."))
+        return get_finnhub_company_insider_sentiment(ticker, curr_date)
     else:
         raise ValueError(f"Unknown vendor for insider_sentiment: {vendor}")
 
@@ -254,13 +287,14 @@ def show_list():
     env_table = Table(show_header=False, box=None)
     env_table.add_column("Vendor", style="cyan")
     env_table.add_column("Variable", style="yellow")
+    env_table.add_row("finnhub", "FINNHUB_API_KEY")
     env_table.add_row("alpha_vantage", "ALPHA_VANTAGE_API_KEY")
     env_table.add_row("openai", "OPENAI_API_KEY")
     env_table.add_row("gemini", "GEMINI_API_KEY or GOOGLE_API_KEY")
     console.print(env_table)
 
 
-def run_tool(tool: str, args: argparse.Namespace, config: dict) -> str:
+def run_tool(tool: str, args: argparse.Namespace) -> str:
     """Run a specific tool with given arguments."""
     ticker = args.ticker
     vendor = args.vendor
@@ -273,25 +307,25 @@ def run_tool(tool: str, args: argparse.Namespace, config: dict) -> str:
         end_date = args.end_date
 
     if tool == "fundamentals":
-        return call_fundamentals(ticker, vendor, curr_date, config)
+        return call_fundamentals(ticker, vendor, curr_date)
     elif tool == "news":
-        return call_news(ticker, vendor, start_date, end_date, config)
+        return call_news(ticker, vendor, start_date, end_date)
     elif tool == "global_news":
-        return call_global_news(vendor, curr_date, args.look_back_days, args.limit, config)
+        return call_global_news(vendor, curr_date, args.look_back_days, args.limit)
     elif tool == "stock":
-        return call_stock(ticker, vendor, start_date, end_date, config)
+        return call_stock(ticker, vendor, start_date, end_date)
     elif tool == "indicators":
-        return call_indicators(ticker, vendor, args.indicator, curr_date, args.look_back_days, config)
+        return call_indicators(ticker, vendor, args.indicator, curr_date, args.look_back_days)
     elif tool == "balance_sheet":
-        return call_balance_sheet(ticker, vendor, args.freq, curr_date, config)
+        return call_balance_sheet(ticker, vendor, args.freq, curr_date)
     elif tool == "cashflow":
-        return call_cashflow(ticker, vendor, args.freq, curr_date, config)
+        return call_cashflow(ticker, vendor, args.freq, curr_date)
     elif tool == "income_statement":
-        return call_income_statement(ticker, vendor, args.freq, curr_date, config)
+        return call_income_statement(ticker, vendor, args.freq, curr_date)
     elif tool == "insider_transactions":
-        return call_insider_transactions(ticker, vendor, curr_date, config)
+        return call_insider_transactions(ticker, vendor, curr_date)
     elif tool == "insider_sentiment":
-        return call_insider_sentiment(ticker, vendor, curr_date, config)
+        return call_insider_sentiment(ticker, vendor, curr_date)
     else:
         raise ValueError(f"Unknown tool: {tool}")
 
@@ -335,10 +369,6 @@ def main():
     if args.tool not in ["global_news"] and not args.ticker:
         parser.error(f"Ticker is required for {args.tool}")
 
-    # Load default config
-    from tradingagents.default_config import DEFAULT_CONFIG
-    config = DEFAULT_CONFIG.copy()
-
     # Handle compare mode
     if args.compare:
         vendors = [v.strip() for v in args.compare.split(",")]
@@ -348,7 +378,7 @@ def main():
             args.vendor = vendor
             console.print(f"\n[bold blue]Testing {args.tool} with vendor: {vendor}[/bold blue]")
             try:
-                result = run_tool(args.tool, args, config)
+                result = run_tool(args.tool, args)
                 results[vendor] = result
                 console.print(f"[green]✓ {vendor} succeeded[/green]")
             except Exception as e:
@@ -404,16 +434,16 @@ def main():
     # Run the tool
     try:
         console.print("\n[bold]Running...[/bold]\n")
-        result = run_tool(args.tool, args, config)
+        result = run_tool(args.tool, args)
 
         if args.raw:
             print(result)
         else:
             # Try to render as markdown if it looks like markdown
             if isinstance(result, str) and ("#" in result or "*" in result or "|" in result):
-                console.print(Panel(Markdown(result), title="[bold]Result[/bold]", border_style="blue"))
+                console.print(Markdown(result))
             else:
-                console.print(Panel(str(result), title="[bold]Result[/bold]", border_style="blue"))
+                console.print(str(result))
 
         # Save if output specified
         if args.output:
