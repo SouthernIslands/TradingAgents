@@ -141,11 +141,11 @@ def select_shallow_thinking_agent(provider) -> str:
             ("Claude Sonnet 4 - High performance and excellent reasoning", "claude-sonnet-4-0"),
         ],
         "gemini": [
+            ("Gemini 3 Flash - Pro-grade reasoning at flash speed (Dec 2025) ⭐", "gemini-3-flash-preview"),
             ("Gemini 2.5 Flash (Sep 2025) - 50% less verbose, fixes table bug ($0.30/$2.50/M)", "gemini-2.5-flash-preview-09-2025"),
             ("Gemini 2.5 Flash - Best price-performance ($0.30/$2.50/M)", "gemini-2.5-flash"),
             ("Gemini 2.5 Flash-Lite - Cheapest option, no thinking ($0.10/$0.40/M)", "gemini-2.5-flash-lite"),
             ("Gemini 2.0 Flash - Fast with strong retrieval + reasoning", "gemini-2.0-flash"),
-            ("Gemini 2.0 Flash-Lite - Low latency budget option", "gemini-2.0-flash-lite"),
         ],
         "deepseek": [
             ("DeepSeek V3 (chat) - DeepSeek V3.2 non-thinking mode ($0.28/$0.42/M, cache-hit input $0.028/M)", "deepseek-chat"),
@@ -213,10 +213,10 @@ def select_deep_thinking_agent(provider) -> str:
             ("Claude Opus 4 - Most powerful Anthropic model", "claude-opus-4-0"),
         ],
         "gemini": [
+            ("Gemini 3 Flash - Pro-grade reasoning at flash speed (Dec 2025) ⭐", "gemini-3-flash-preview"),
             ("Gemini 3 Pro - Latest flagship, beat GPT-5 Pro on 19/20 benchmarks (Nov 2025)", "gemini-3-pro-preview"),
             ("Gemini 2.5 Pro - High-performance thinking ($1.25/$10.00/M, <=200k prompt)", "gemini-2.5-pro"),
             ("Gemini 2.0 Flash Thinking - Fast structured reasoning", "gemini-2.0-flash-thinking-exp-01-21"),
-            ("Gemini 2.0 Pro - Strong Gemini reasoning", "gemini-2.0-pro-exp-02-05"),
         ],
         "deepseek": [
             ("DeepSeek R1 (reasoner) - Best value reasoning model ($0.28/$0.42/M, cache-hit input $0.028/M)", "deepseek-reasoner"),

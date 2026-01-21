@@ -518,8 +518,19 @@ def generate_summary(results: List[Dict[str, Any]], output_dir: Path) -> str:
     decisions = []
     for r in results:
         decision = r.get("decision", "N/A")
+        # Handle various decision formats
         if isinstance(decision, dict):
             decision = decision.get("action", "N/A")
+        elif isinstance(decision, list):
+            # Handle Anthropic's list format: [{'type': 'text', 'text': 'HOLD', ...}]
+            decision = extract_content_string(decision)
+        elif decision is None:
+            decision = "N/A"
+        else:
+            decision = str(decision)
+        
+        # Clean up decision string (remove extra whitespace)
+        decision = decision.strip() if isinstance(decision, str) else str(decision)
         decisions.append(decision)
 
         summary_lines.append(

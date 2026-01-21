@@ -8,6 +8,28 @@ import requests
 API_BASE_URL = "https://finnhub.io/api/v1"
 DEFAULT_LOOKBACK_DAYS = 15
 
+# Trading-relevant metrics to include (filters out 100+ less useful metrics)
+TRADING_RELEVANT_METRICS = {
+    # Valuation
+    "peBasicExclExtraTTM", "peTTM", "pbAnnual", "pbQuarterly", "psAnnual", "psTTM",
+    "evEbitda", "evSales", "evFcf",
+    # Profitability
+    "roaRfy", "roeTTM", "roiTTM", "grossMarginTTM", "operatingMarginTTM", "netProfitMarginTTM",
+    # Growth
+    "revenueGrowthTTMYoy", "epsGrowthTTMYoy", "revenueGrowth3Y", "epsGrowth3Y",
+    # Financial Health
+    "currentRatioAnnual", "quickRatioAnnual", "debtEquityAnnual", "debtEquityQuarterly",
+    "longTermDebtEquityAnnual", "totalDebtToEquityAnnual",
+    # Per Share
+    "bookValuePerShareAnnual", "bookValuePerShareQuarterly", "cashPerSharePerShareAnnual",
+    "revenuePerShareTTM", "epsTTM", "epsBasicExclExtraItemsAnnual",
+    # Dividends
+    "dividendYieldIndicatedAnnual", "dividendPerShareAnnual", "payoutRatioAnnual",
+    # Market Data
+    "marketCapitalization", "52WeekHigh", "52WeekLow", "52WeekHighDate", "52WeekLowDate",
+    "beta", "10DayAverageTradingVolume", "3MonthAverageTradingVolume",
+}
+
 
 class FinnhubRateLimitError(Exception):
     """Exception raised when Finnhub API rate limit is exceeded."""
@@ -199,12 +221,20 @@ def get_indicator(
 
 def get_fundamentals(ticker: str, curr_date: str = None) -> str:
     profile = _make_api_request("stock/profile2", {"symbol": ticker.upper()})
-    metrics = _make_api_request(
+    raw_metrics = _make_api_request(
         "stock/metric", {"symbol": ticker.upper(), "metric": "all"}
     )
 
+    # Filter to trading-relevant metrics only (reduces ~100+ metrics to ~30)
+    metric_data = raw_metrics.get("metric", {})
+    filtered_metrics = {
+        k: v for k, v in metric_data.items()
+        if k in TRADING_RELEVANT_METRICS and v is not None
+    }
+    metrics = {"symbol": raw_metrics.get("symbol"), "metric": filtered_metrics}
+
     payload = {"profile": profile, "metrics": metrics}
-    return json.dumps(payload, indent=2)
+    return json.dumps(payload, separators=(",", ":"))
 
 
 def _get_financials_reported(ticker: str, freq: str) -> Dict[str, Any]:
@@ -266,26 +296,26 @@ def _filter_financials_section(
 
 def get_balance_sheet(ticker: str, freq: str = "quarterly", curr_date: str = None) -> str:
     freq = "annual" if str(freq).lower() == "annual" else "quarterly"
-    limit = 2 if freq == "annual" else 4
+    limit = 2 if freq == "annual" else 4  # 2 years annual or 4 quarters
     data = _get_financials_reported(ticker, freq)
     filtered = _filter_financials_section(data, "bs", curr_date, limit)
-    return json.dumps(filtered, indent=2)
+    return json.dumps(filtered, separators=(",", ":"))
 
 
 def get_cashflow(ticker: str, freq: str = "quarterly", curr_date: str = None) -> str:
     freq = "annual" if str(freq).lower() == "annual" else "quarterly"
-    limit = 2 if freq == "annual" else 4
+    limit = 2 if freq == "annual" else 4  # 2 years annual or 4 quarters
     data = _get_financials_reported(ticker, freq)
     filtered = _filter_financials_section(data, "cf", curr_date, limit)
-    return json.dumps(filtered, indent=2)
+    return json.dumps(filtered, separators=(",", ":"))
 
 
 def get_income_statement(ticker: str, freq: str = "quarterly", curr_date: str = None) -> str:
     freq = "annual" if str(freq).lower() == "annual" else "quarterly"
-    limit = 2 if freq == "annual" else 4
+    limit = 2 if freq == "annual" else 4  # 2 years annual or 4 quarters
     data = _get_financials_reported(ticker, freq)
     filtered = _filter_financials_section(data, "ic", curr_date, limit)
-    return json.dumps(filtered, indent=2)
+    return json.dumps(filtered, separators=(",", ":"))
 
 
 def get_news(ticker: str, start_date: str, end_date: str) -> str:
@@ -342,7 +372,7 @@ def get_insider_sentiment(ticker: str, curr_date: str) -> str:
             "to": curr_date,
         },
     )
-    return json.dumps(data, indent=2)
+    return json.dumps(data, separators=(",", ":"))
 
 
 def get_insider_transactions(ticker: str, curr_date: str) -> str:
@@ -357,4 +387,4 @@ def get_insider_transactions(ticker: str, curr_date: str) -> str:
             "to": curr_date,
         },
     )
-    return json.dumps(data, indent=2)
+    return json.dumps(data, separators=(",", ":"))

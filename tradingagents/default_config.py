@@ -1,27 +1,28 @@
 import os
 
 # ==============================================================================
-# TradingAgents Configuration - Updated December 13, 2025
+# TradingAgents Configuration - Updated January 20, 2026
 # ==============================================================================
 #
-# LATEST MODEL RECOMMENDATIONS (Based on Dec 13, 2025 research):
+# LATEST MODEL RECOMMENDATIONS (Based on Jan 2026 research):
 #
 # Quick Model (10 agents) - For fast, high-volume tasks:
-#   - gemini-2.5-flash-lite            - $0.10/$0.40/M   - CHEAPEST, no thinking
-#   - gemini-2.5-flash-preview-09-2025 - $0.30/$2.50/M   - 50% less verbose, fixes table bug
-#   - gemini-2.5-flash                 - $0.30/$2.50/M   - Best price-performance (has thinking)
-#   - gpt-4.1-nano                     - $0.10/$0.40/M   - OpenAI budget option
-#   - gpt-5-mini                       - $0.25/$2.00/M   - Successor to gpt-4o-mini
-#   - deepseek-chat                    - $0.28/$0.42/M   - DeepSeek V3.2 (50% cheaper!)
+#   - gemini-3-flash-preview             - Pro-grade reasoning at flash speed (Dec 2025) ⭐
+#   - gemini-2.5-flash-lite              - $0.10/$0.40/M   - CHEAPEST, no thinking
+#   - gemini-2.5-flash-preview-09-2025   - $0.30/$2.50/M   - 50% less verbose, fixes table bug
+#   - gemini-2.5-flash                   - $0.30/$2.50/M   - Best price-performance (has thinking)
+#   - gpt-5-mini                         - $0.25/$2.00/M   - Successor to gpt-4o-mini
+#   - deepseek-chat                      - $0.28/$0.42/M   - DeepSeek V3.2 (50% cheaper!)
 #
 # Deep Model (2 agents) - For reasoning tasks:
-#   - deepseek-reasoner     - $0.28/$0.42/M (no cache) - BEST VALUE (DeepSeek V3.2)
-#   - o4-mini               - $1.10/$4.40/M          - OpenAI compact reasoning (200K ctx)
-#   - gpt-5.2               - $1.75/$14.00/M         - NEW! Latest OpenAI (Dec 11, 2025)
-#   - gemini-3-pro-preview  - $2.00/$12.00/M         - Google flagship (Nov 18, 2025)
-#   - gpt-5.2-pro           - $21/$168/M             - OpenAI max quality
+#   - gemini-3-flash-preview   - Pro-grade reasoning at flash speed (Dec 2025) ⭐
+#   - gemini-3-pro-preview     - $2.00/$12.00/M         - Google flagship (Nov 18, 2025)
+#   - deepseek-reasoner        - $0.28/$0.42/M (no cache) - BEST VALUE (DeepSeek V3.2)
+#   - o4-mini                  - $1.10/$4.40/M          - OpenAI compact reasoning (200K ctx)
+#   - gpt-5.2                  - $1.75/$14.00/M         - Latest OpenAI (Dec 11, 2025)
 #
 # ==============================================================================
+
 
 DEFAULT_CONFIG = {
     "project_dir": os.path.abspath(os.path.join(os.path.dirname(__file__), ".")),
