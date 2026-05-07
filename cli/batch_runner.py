@@ -14,7 +14,7 @@ Usage:
 
     # Full configuration
     python -m cli.batch_runner --ticker AAPL --date 2025-12-12 --runs 3 \
-        --provider deepseek --quick-model deepseek-chat --deep-model deepseek-reasoner --exploration-model deepseek-reasoner \
+        --provider deepseek --quick-model deepseek-v4-flash --deep-model deepseek-v4-pro --exploration-model deepseek-v4-flash \
         --depth 3 --parallel
 
     # Using config file
@@ -64,7 +64,7 @@ DEFAULT_MODELS = {
     "openai": {"quick": "gpt-5-mini", "deep": "o4-mini"},
     "anthropic": {"quick": "claude-3-5-haiku-latest", "deep": "claude-sonnet-4-0"},
     "gemini": {"quick": "gemini-2.5-flash-preview-09-2025", "deep": "gemini-3-pro-preview"},  # Sep 2025 preview fixes table bug
-    "deepseek": {"quick": "deepseek-chat", "deep": "deepseek-reasoner"},
+    "deepseek": {"quick": "deepseek-v4-flash", "deep": "deepseek-v4-pro"},
     "openrouter": {"quick": "google/gemini-2.0-flash-exp:free", "deep": "deepseek/deepseek-r1:free"},
     "ollama": {"quick": "llama3.2", "deep": "llama3.1"},
 }

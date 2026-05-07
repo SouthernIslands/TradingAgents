@@ -1,25 +1,28 @@
 import os
 
 # ==============================================================================
-# TradingAgents Configuration - Updated January 20, 2026
+# TradingAgents Configuration - Updated May 1, 2026
 # ==============================================================================
 #
-# LATEST MODEL RECOMMENDATIONS (Based on Jan 2026 research):
+# LATEST MODEL RECOMMENDATIONS (Based on May 2026 provider docs):
 #
 # Quick Model (10 agents) - For fast, high-volume tasks:
+#   - deepseek-v4-flash                  - $0.14/$0.28/M   - 1M ctx, fastest DeepSeek V4
 #   - gemini-3-flash-preview             - Pro-grade reasoning at flash speed (Dec 2025) ⭐
 #   - gemini-2.5-flash-lite              - $0.10/$0.40/M   - CHEAPEST, no thinking
 #   - gemini-2.5-flash-preview-09-2025   - $0.30/$2.50/M   - 50% less verbose, fixes table bug
 #   - gemini-2.5-flash                   - $0.30/$2.50/M   - Best price-performance (has thinking)
 #   - gpt-5-mini                         - $0.25/$2.00/M   - Successor to gpt-4o-mini
-#   - deepseek-chat                      - $0.28/$0.42/M   - DeepSeek V3.2 (50% cheaper!)
+#   - deepseek-chat                      - Legacy v4-flash non-thinking alias; retires 2026-07-24
 #
 # Deep Model (2 agents) - For reasoning tasks:
+#   - deepseek-v4-pro         - $0.435/$0.87/M promo      - DeepSeek flagship, 1M ctx
+#   - deepseek-v4-flash       - $0.14/$0.28/M             - Best value DeepSeek reasoning
 #   - gemini-3-flash-preview   - Pro-grade reasoning at flash speed (Dec 2025) ⭐
 #   - gemini-3-pro-preview     - $2.00/$12.00/M         - Google flagship (Nov 18, 2025)
-#   - deepseek-reasoner        - $0.28/$0.42/M (no cache) - BEST VALUE (DeepSeek V3.2)
+#   - deepseek-reasoner        - Legacy v4-flash thinking alias; retires 2026-07-24
 #   - o4-mini                  - $1.10/$4.40/M          - OpenAI compact reasoning (200K ctx)
-#   - gpt-5.2                  - $1.75/$14.00/M         - Latest OpenAI (Dec 11, 2025)
+#   - gpt-5.4                  - $2.50/$15.00/M         - OpenAI frontier model
 #
 # ==============================================================================
 
@@ -45,7 +48,7 @@ DEFAULT_CONFIG = {
     # Optional: use a stronger model for debate/trading (Tier 2) without upgrading analyst retrieval (Tier 1).
     # If unset/None, the exploration layer defaults to `quick_think_llm`.
     "exploration_think_llm": None,
-    "news_llm": "gpt-5.2",              # Force OpenAI model for web search
+    "news_llm": "gpt-5.4",              # Force OpenAI model for web search
     "backend_url": "https://api.openai.com/v1",
 
     # Output-length guardrail (mapped to provider-specific params at runtime):
@@ -80,18 +83,23 @@ DEFAULT_CONFIG = {
     # ===========================================================================
 
     # ---------------------------------------------------------------------------
-    # Configuration 2: Ultra-Budget (DeepSeek V3.2) 💰 - BEST VALUE - Updated Dec 2025!
+    # Configuration 2: Ultra-Budget (DeepSeek V4) 💰 - BEST VALUE - Updated May 2026!
     # ---------------------------------------------------------------------------
     # Cost: ~$0.005-0.01 per symbol | Quality: Rivals GPT-5 | Speed: Fast
     # Best for: High-volume analysis, cost optimization, agentic tasks
     # Setup: Requires DEEPSEEK_API_KEY environment variable
-    # Pricing: $0.028/M (cache hit), $0.28/M (cache miss) input, $0.42/M output
-    # Features: 128K context, tool-use in both thinking/non-thinking modes
-    # V3.2 highlights: Reasoning-first design, 1800+ agent environments trained
+    # Pricing: V4 Flash $0.0028/M cache-hit input, $0.14/M cache-miss input, $0.28/M output
+    #          V4 Pro promotional pricing $0.003625/M cache-hit input, $0.435/M cache-miss input, $0.87/M output
+    # Features: 1M context, tool-use in thinking/non-thinking modes, 384K max output
+    # Note: DeepSeek V4 thinking mode defaults to enabled, and temperature is ignored in thinking mode.
+    #       deepseek-chat/deepseek-reasoner are compatibility aliases for V4 Flash until 2026-07-24.
+    #       Tool-using analyst calls disable thinking by default because DeepSeek requires
+    #       `reasoning_content` to be passed through every tool sub-turn when thinking is enabled.
     # ---------------------------------------------------------------------------
     # "llm_provider": "deepseek",
-    # "deep_think_llm": "deepseek-reasoner",  # DeepSeek V3.2 thinking mode (64K output)
-    # "quick_think_llm": "deepseek-chat",     # DeepSeek V3.2 non-thinking mode (8K output)
+    # "deep_think_llm": "deepseek-v4-pro",       # DeepSeek V4 Pro flagship reasoning
+    # "quick_think_llm": "deepseek-v4-flash",    # DeepSeek V4 Flash fast/value model
+    # "exploration_think_llm": "deepseek-v4-flash",
     # "backend_url": "https://api.deepseek.com/v1",
 
     # ---------------------------------------------------------------------------
@@ -131,41 +139,39 @@ DEFAULT_CONFIG = {
     # "backend_url": "https://generativelanguage.googleapis.com/v1",
 
     # ---------------------------------------------------------------------------
-    # Configuration 6: GPT-5.2 Latest (OpenAI) 🚀 - NEW Dec 11, 2025!
+    # Configuration 6: GPT-5.4 (OpenAI) 🚀
     # ---------------------------------------------------------------------------
     # Cost: ~$0.05-0.10 per symbol | Quality: Frontier | Speed: Optimized thinking
-    # Best for: Coding, agentic tasks, long-context (400K tokens)
-    # Features: 400K context, 128K output, Instant/Thinking/Pro modes
+    # Best for: Coding, agentic tasks, long-context (1.05M tokens)
+    # Features: 1.05M context, 128K output, configurable reasoning effort
     # Knowledge cutoff: August 31, 2025
     # ---------------------------------------------------------------------------
     # "llm_provider": "openai",
-    # "deep_think_llm": "gpt-5.2",           # $1.75/$14/M - Latest flagship model
+    # "deep_think_llm": "gpt-5.4",           # $2.50/$15/M - Frontier model
     # "quick_think_llm": "gpt-5-mini",       # $0.25/$2.00/M - Fast & efficient
     # "backend_url": "https://api.openai.com/v1",
 
     # ---------------------------------------------------------------------------
-    # Configuration 7: GPT-5.2 Pro (OpenAI) 👑 - Maximum Quality
+    # Configuration 7: GPT-5.4 Pro (OpenAI) 👑 - Maximum Quality
     # ---------------------------------------------------------------------------
     # Cost: Premium tier | Quality: Best OpenAI | Speed: Slower (deep thinking)
     # Best for: Difficult questions, maximum accuracy, complex reasoning
-    # Note: Responses API only, multi-turn interactions
+    # Note: Responses API only; not wired into TradingAgentsGraph's ChatOpenAI path yet.
     # ---------------------------------------------------------------------------
-    # "llm_provider": "openai",
-    # "deep_think_llm": "gpt-5.2-pro",       # $21/$168/M - Most intelligent
-    # "quick_think_llm": "gpt-5-mini",       # $0.25/$2.00/M - Fast & efficient
-    # "backend_url": "https://api.openai.com/v1",
+    # Do not use as a graph config until the OpenAI Responses API is supported here.
 
     # ===========================================================================
     # TEMPERATURE SETTINGS (3-Tier System)
     # ===========================================================================
     # Controls randomness/creativity of LLM outputs at each stage:
     #   - retrieval_temperature: Analysts fetching data (low = stable input)
-    #   - exploration_temperature: Bull/Bear/Debators (medium = diverse opinions)
+    #   - exploration_temperature: Bull/Bear/Debators (low default = reproducible; raise for diversity)
     #   - decision_temperature: Research Manager/Risk Judge (low = reproducible)
     # ---------------------------------------------------------------------------
     "retrieval_temperature": 0.1,    # Tier 1: Data retrieval (0.1 for reproducibility)
-    "exploration_temperature": 0.3,  # Tier 2: Opinion generation
+    "exploration_temperature": 0.1,  # Tier 2: Opinion generation (raise to 0.3-0.5 for diversity)
     "decision_temperature": 0.0,     # Tier 3: Final decisions (0 for reproducibility)
+    "deepseek_disable_thinking_for_tools": True,
 
     # ===========================================================================
     # DEBATE AND DISCUSSION SETTINGS
@@ -236,8 +242,8 @@ DEFAULT_CONFIG = {
 # # Option 1: Override specific settings
 # config = DEFAULT_CONFIG.copy()
 # config["llm_provider"] = "deepseek"
-# config["deep_think_llm"] = "deepseek-reasoner"
-# config["quick_think_llm"] = "deepseek-chat"
+# config["deep_think_llm"] = "deepseek-v4-pro"
+# config["quick_think_llm"] = "deepseek-v4-flash"
 # config["backend_url"] = "https://api.deepseek.com/v1"
 #
 # # Option 2: Use interactive CLI

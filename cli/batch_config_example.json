@@ -4,8 +4,9 @@
   "runs": 3,
   "parallel": false,
   "provider": "deepseek",
-  "quick_model": "deepseek-chat",
-  "deep_model": "deepseek-reasoner",
+  "quick_model": "deepseek-v4-flash",
+  "exploration_model": "deepseek-v4-flash",
+  "deep_model": "deepseek-v4-pro",
   "analysts": ["market", "social", "news", "fundamentals"],
   "config": {
     "retrieval_temperature": 0.1,

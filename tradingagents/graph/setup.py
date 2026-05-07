@@ -17,7 +17,7 @@ class GraphSetup:
     def __init__(
         self,
         retrieval_llm: ChatOpenAI,     # Tier 1: Analysts (temp ~0.1)
-        exploration_llm: ChatOpenAI,   # Tier 2: Bull/Bear/Debators/Trader (temp ~0.5)
+        exploration_llm: ChatOpenAI,   # Tier 2: Bull/Bear/Debators/Trader (configurable temp)
         decision_llm: ChatOpenAI,      # Tier 3: Research Manager/Risk Judge (temp ~0)
         tool_nodes: Dict[str, ToolNode],
         bull_memory,
@@ -31,7 +31,7 @@ class GraphSetup:
 
         3-Tier Temperature System:
             - retrieval_llm: Low temp for stable data retrieval (Analysts)
-            - exploration_llm: Medium temp for diverse opinions (Bull/Bear/Debators/Trader)
+            - exploration_llm: Configurable temp for opinion generation (Bull/Bear/Debators/Trader)
             - decision_llm: Low temp for reproducible decisions (Research Manager/Risk Judge)
         """
         self.retrieval_llm = retrieval_llm
@@ -94,7 +94,7 @@ class GraphSetup:
             tool_nodes["fundamentals"] = self.tool_nodes["fundamentals"]
 
         # Create researcher and manager nodes
-        # Tier 2: exploration_llm - medium temp for diverse opinions
+        # Tier 2: exploration_llm - configurable temp for opinion generation
         bull_researcher_node = create_bull_researcher(
             self.exploration_llm, self.bull_memory
         )
@@ -109,7 +109,7 @@ class GraphSetup:
         trader_node = create_trader(self.exploration_llm, self.trader_memory)
 
         # Create risk analysis nodes
-        # Tier 2: exploration_llm - medium temp for diverse risk perspectives
+        # Tier 2: exploration_llm - configurable temp for risk perspectives
         risky_analyst = create_risky_debator(self.exploration_llm)
         neutral_analyst = create_neutral_debator(self.exploration_llm)
         safe_analyst = create_safe_debator(self.exploration_llm)

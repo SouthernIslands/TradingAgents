@@ -148,7 +148,8 @@ def select_shallow_thinking_agent(provider) -> str:
             ("Gemini 2.0 Flash - Fast with strong retrieval + reasoning", "gemini-2.0-flash"),
         ],
         "deepseek": [
-            ("DeepSeek V3 (chat) - DeepSeek V3.2 non-thinking mode ($0.28/$0.42/M, cache-hit input $0.028/M)", "deepseek-chat"),
+            ("DeepSeek V4 Flash - Fast/value model, 1M context ($0.14/$0.28/M, cache-hit input $0.0028/M)", "deepseek-v4-flash"),
+            ("DeepSeek Chat - Legacy V4 Flash non-thinking alias; retires 2026-07-24", "deepseek-chat"),
         ],
         "openrouter": [
             ("Meta: Llama 4 Scout", "meta-llama/llama-4-scout:free"),
@@ -200,8 +201,7 @@ def select_deep_thinking_agent(provider) -> str:
             ("o3-mini - Advanced reasoning model (lightweight)", "o3-mini"),
             ("o3 - Full advanced reasoning model", "o3"),
             ("o1 - Premier reasoning and problem-solving model", "o1"),
-            ("GPT-5.2 - Latest flagship model ($1.75/$14.00/M, 400K context)", "gpt-5.2"),
-            ("GPT-5.2-pro - Most intelligent OpenAI model ($21/$168/M)", "gpt-5.2-pro"),
+            ("GPT-5.4 - OpenAI frontier model ($2.50/$15.00/M, 1.05M context)", "gpt-5.4"),
             ("GPT-5.1 - Latest reasoning with dynamic thinking (Nov 2025)", "gpt-5.1"),
             ("GPT-4o - Standard model with solid capabilities", "gpt-4o"),
         ],
@@ -219,8 +219,10 @@ def select_deep_thinking_agent(provider) -> str:
             ("Gemini 2.0 Flash Thinking - Fast structured reasoning", "gemini-2.0-flash-thinking-exp-01-21"),
         ],
         "deepseek": [
-            ("DeepSeek R1 (reasoner) - Best value reasoning model ($0.28/$0.42/M, cache-hit input $0.028/M)", "deepseek-reasoner"),
-            ("DeepSeek V3 (chat) - DeepSeek V3.2-Exp non-thinking mode", "deepseek-chat"),
+            ("DeepSeek V4 Pro - Flagship reasoning model, 1M context ($0.435/$0.87/M promo)", "deepseek-v4-pro"),
+            ("DeepSeek V4 Flash - Best value reasoning-capable model ($0.14/$0.28/M)", "deepseek-v4-flash"),
+            ("DeepSeek Reasoner - Legacy V4 Flash thinking alias; retires 2026-07-24", "deepseek-reasoner"),
+            ("DeepSeek Chat - Legacy V4 Flash non-thinking alias; retires 2026-07-24", "deepseek-chat"),
         ],
         "openrouter": [
             ("DeepSeek R1 - Chain-of-thought reasoning", "deepseek/deepseek-r1:free"),

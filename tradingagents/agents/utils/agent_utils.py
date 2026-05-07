@@ -483,6 +483,9 @@ def _postprocess_llm_result(result: Any) -> Any:
     max_output_chars = cfg.get("max_output_chars", None)
 
     content = getattr(result, "content", None)
+    if not isinstance(content, str) and content is not None:
+        content = _extract_text_from_content(content)
+        result = _with_updated_message_content(result, content)
     if not isinstance(content, str):
         return result
 
@@ -505,6 +508,44 @@ def _postprocess_llm_result(result: Any) -> Any:
         return result
 
     return _with_updated_message_content(result, normalized)
+
+
+def _extract_text_from_content(content: Any) -> str:
+    if content is None:
+        return ""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts = []
+        for item in content:
+            part = _extract_text_from_content(item)
+            if part:
+                parts.append(part)
+        return " ".join(parts)
+    if isinstance(content, dict):
+        text = content.get("text")
+        if isinstance(text, str):
+            return text
+        if "content" in content:
+            return _extract_text_from_content(content["content"])
+        block_type = content.get("type")
+        if block_type in {"tool_use", "tool_result"}:
+            tool_name = content.get("name") or content.get("tool_name") or content.get("tool")
+            return f"[Tool: {tool_name}]" if tool_name else "[Tool]"
+        return str(content)
+
+    block_type = getattr(content, "type", None)
+    if block_type == "text":
+        text = getattr(content, "text", None)
+        if text is not None:
+            return str(text)
+    if block_type in {"tool_use", "tool_result"}:
+        tool_name = getattr(content, "name", None) or getattr(content, "tool_name", None)
+        return f"[Tool: {tool_name}]" if tool_name else "[Tool]"
+    text = getattr(content, "text", None)
+    if text is not None:
+        return str(text)
+    return str(content)
 
 
 def _warn_if_likely_truncated(result: Any) -> None:

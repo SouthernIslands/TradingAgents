@@ -4,6 +4,13 @@ import pandas as pd
 from datetime import date, timedelta, datetime
 from typing import Annotated
 
+
+def tlog(message: str) -> None:
+    """Print a log message with timestamp prefix in [HH:MM:SS] format."""
+    timestamp = datetime.now().strftime("%H:%M:%S")
+    print(f"[{timestamp}] {message}")
+
+
 SavePathType = Annotated[str, "File path to save data. If None, data is not saved."]
 
 def save_output(data: pd.DataFrame, tag: str, save_path: SavePathType = None) -> None:

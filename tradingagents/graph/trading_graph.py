@@ -93,7 +93,7 @@ class TradingAgentsGraph:
 
         # Initialize LLMs with 3-tier temperature system:
         #   - retrieval_llm: Analysts (data fetching) - low temp for stable input
-        #   - exploration_llm: Bull/Bear/Debators/Trader - medium temp for diverse opinions
+        #   - exploration_llm: Bull/Bear/Debators/Trader - configurable temp for opinion generation
         #   - decision_llm: Research Manager/Risk Judge - low temp for reproducible decisions
         if provider in ("openai", "ollama", "openrouter"):
             api_key = os.getenv("OPENAI_API_KEY")
@@ -139,12 +139,15 @@ class TradingAgentsGraph:
             llm_kwargs = {}
             if isinstance(max_output_tokens, int) and max_output_tokens > 0:
                 llm_kwargs["max_tokens"] = max_output_tokens
+            retrieval_kwargs = dict(llm_kwargs)
+            if bool(self.config.get("deepseek_disable_thinking_for_tools", True)):
+                retrieval_kwargs["extra_body"] = {"thinking": {"type": "disabled"}}
             self.retrieval_llm = ChatOpenAI(
                 model=quick_model,
                 base_url=deepseek_url,
                 api_key=api_key,
                 temperature=retrieval_temp,
-                **llm_kwargs,
+                **retrieval_kwargs,
             )
             self.exploration_llm = ChatOpenAI(
                 model=exploration_model,
